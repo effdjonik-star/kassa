@@ -1,2 +1,8 @@
-# kassa
-Касса — Telegram Mini App
+# Касса — Telegram Mini App
+
+Учёт депозитов и ретенов (USDT) по клиентам и менеджерам.
+
+- `index.html` — мини-приложение. Публикуется через GitHub Pages и открывается из Telegram-бота.
+- `apps-script/Code.gs` — API на Google Apps Script поверх таблицы «Касса (база для бота)». Это копия для истории: работает версия в проекте «Касса API» на script.google.com.
+
+Если открыть приложение не из Telegram, включится демо-режим с тестовыми данными.
