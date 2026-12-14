@@ -923,14 +923,27 @@ function sheetCats(edit){
 /* ───── роль «Ретен» и «Менеджер» ───── */
 function vRet(){
   const [a,b]=range(S.period); let d=0,r=0;
-  S.totals.filter(x=>x.date>=a&&x.date<=b).forEach(x=>isD(x.type)?d+=x.amount:r+=x.amount);
+  (S.ops.length?S.ops:S.totals).filter(x=>x.date>=a&&x.date<=b).forEach(x=>isD(x.type)?d+=x.amount:r+=x.amount);
   const groups=staffGroups(S.staff.filter(x=>x.active)).map(g=>`<div class="day"><span>${esc(g.t)}</span></div><div class="list">${g.m.map(x=>`<div class="row"><div class="av ${x.role==='Тим'?'r':''}">${esc(initials(x.name))}</div><div class="grow"><div class="t1">${esc(x.name)}</div><div class="t2">${esc(x.role)}</div></div></div>`).join('')}</div>`).join('');
   return `${header('НОВАЯ <span>ЭРА</span>','Только просмотр')}${periodChips()}
     <div class="hero fade"><div class="hero-label">Всего · ${periodLabel(S.period)}</div>
       <div class="hero-num">${fmt(d+r)}<span>USDT</span></div>
       <div class="split"><div class="ps"><small><i class="dot-d"></i>Депозиты</small><b>${fmt(d)}</b></div>
       <div class="ps"><small><i class="dot-r"></i>Ретен</small><b>${fmt(r)}</b></div></div></div>
+    ${retPayments(a,b)}
     <div class="lbl">Команды</div>${groups||'<div class="list"><div class="empty">Пусто</div></div>'}`;
+}
+/* Ретен: кто из клиентов когда платил и чей это клиент */
+function retPayments(a,b){
+  const list=S.ops.filter(o=>o.date>=a&&o.date<=b).sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
+  if(!S.ops.length) return '';
+  const teamOf=m=>{ const st=S.staff.find(x=>x.name===m); return st&&st.team?' · '+st.team:''; };
+  const g={}; list.forEach(o=>(g[o.date]=g[o.date]||[]).push(o));
+  return `<div class="lbl">Платежи клиентов · ${list.length}</div>`+(Object.entries(g).map(([d,arr])=>`<div class="day"><span>${dHuman(d)}</span><b>${fmt(arr.reduce((s,o)=>s+o.amount,0))}</b></div>
+    <div class="list">${arr.map(o=>`<div class="row"><div class="av ${isD(o.type)?'d':'r'}">${esc(initials(o.client))}</div>
+      <div class="grow"><div class="t1">${esc(o.client)}</div><div class="t2">${esc(o.type)} · менеджер ${esc(o.manager)}${esc(teamOf(o.manager))}</div></div>
+      <div class="amt ${isD(o.type)?'d':'r'}">${fmt(o.amount)}<small>USDT</small></div></div>`).join('')}</div>`).join('')
+    || '<div class="list"><div class="empty">За этот период платежей нет</div></div>');
 }
 function vNone(){
   return `<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
