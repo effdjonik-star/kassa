@@ -9,15 +9,19 @@
  *
  * Свойства скрипта (Настройки проекта → Свойства скрипта):
  *   BOT_TOKEN   — токен бота от @BotFather (обязательно)
- *   ALLOWED_IDS — Telegram ID через запятую, кому открыт доступ (обязательно)
- *   ADMIN_IDS   — Telegram ID через запятую, кто может удалять операции
- *                 (если пусто — удалять могут все из ALLOWED_IDS)
+ *   ALLOWED_IDS — Telegram ID владельцев через запятую: у них всегда полный доступ
+ *
+ * Остальные пользователи — на листе «Доступ». Новый человек, открывший приложение,
+ * попадает туда со статусом «Ожидает», админ одобряет его прямо в приложении.
  */
 
-const SH = { OPS: 'Операции', CLIENTS: 'Клиенты', MANAGERS: 'Менеджеры' };
+const SH = { OPS: 'Операции', CLIENTS: 'Клиенты', MANAGERS: 'Менеджеры', USERS: 'Доступ' };
 const OPS_HEAD = ['ID', 'Дата', 'ID клиента', 'Клиент', 'Менеджер', 'Операция', 'Сумма USDT', 'Комментарий', 'Кто внёс', 'Создано'];
 const CL_HEAD = ['ID', 'Имя', 'Менеджер', 'Статус', 'Заметка', 'Добавлен'];
 const MG_HEAD = ['Менеджер', 'Активен'];
+const US_HEAD = ['Telegram ID', 'Имя', 'Username', 'Роль', 'Статус', 'Добавлен'];
+const ROLES = ['Сотрудник', 'Админ'];
+const APP_URL = 'https://effdjonik-star.github.io/kassa/';
 const TYPES = ['Депозит', 'Ретен'];
 const STATUSES = ['В работе', 'На пополнении', 'Срез', 'Пусто'];
 const OLD_SHEET = 'Лист4';
@@ -31,6 +35,9 @@ function setup() {
   const ops = ensureSheet_(ss, SH.OPS, OPS_HEAD);
   const cl = ensureSheet_(ss, SH.CLIENTS, CL_HEAD);
   const mg = ensureSheet_(ss, SH.MANAGERS, MG_HEAD);
+  const us = ensureSheet_(ss, SH.USERS, US_HEAD);
+  us.getRange('A:A').setNumberFormat('@');
+  us.getRange('F:F').setNumberFormat('dd.mm.yyyy hh:mm');
   const now = new Date();
 
   const old = ss.getSheetByName(OLD_SHEET);
@@ -101,21 +108,22 @@ function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents);
     const user = auth_(req.initData);
+    const acc = access_(user);
     const who = [user.first_name, user.last_name].filter(Boolean).join(' ') || ('id' + user.id);
     const p = req.payload || {};
-    let data;
+    const needAdmin = () => { if (!acc.admin) throw new Error('Это может делать только админ'); };
     switch (req.action) {
-      case 'load':         data = load_(); break;
-      case 'addOp':        data = withLock_(() => addOp_(p, who)); break;
-      case 'deleteOp':
-        if (!isAdmin_(user)) throw new Error('Удалять операции может только администратор');
-        data = withLock_(() => deleteOp_(p)); break;
-      case 'addClient':    data = withLock_(() => addClient_(p)); break;
-      case 'updateClient': data = withLock_(() => updateClient_(p)); break;
+      case 'load': break;
+      case 'addOp':        withLock_(() => addOp_(p, who)); break;
+      case 'deleteOp':     withLock_(() => deleteOp_(p)); break;
+      case 'addClient':    withLock_(() => addClient_(p)); break;
+      case 'updateClient': withLock_(() => updateClient_(p)); break;
+      case 'setUser':      needAdmin(); withLock_(() => setUser_(p, user)); break;
+      case 'addUser':      needAdmin(); withLock_(() => addUser_(p)); break;
+      case 'removeUser':   needAdmin(); withLock_(() => removeUser_(p, user)); break;
       default: throw new Error('Неизвестное действие');
     }
-    data.isAdmin = isAdmin_(user);
-    out = { ok: true, data: data };
+    out = { ok: true, data: load_(acc, user) };
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
   }
@@ -143,16 +151,103 @@ function auth_(initData) {
   if (calc !== hash) throw new Error('Подпись Telegram не прошла проверку');
   if (Date.now() / 1000 - Number(params.auth_date) > 86400) throw new Error('Сессия устарела — закройте и откройте приложение заново');
 
-  const user = JSON.parse(params.user || '{}');
-  if (idList_('ALLOWED_IDS').indexOf(String(user.id)) < 0) {
-    throw new Error('Нет доступа. Ваш Telegram ID: ' + user.id + ' — передайте его администратору');
-  }
-  return user;
+  return JSON.parse(params.user || '{}');
 }
 
-function isAdmin_(user) {
-  const admins = idList_('ADMIN_IDS');
-  return admins.length === 0 || admins.indexOf(String(user.id)) >= 0;
+/* ───────────── Доступ ───────────── */
+
+function fullName_(u) { return [u.first_name, u.last_name].filter(Boolean).join(' ') || ('id' + u.id); }
+function isOwner_(id) { return idList_('ALLOWED_IDS').indexOf(String(id)) >= 0; }
+
+// Кто это и что ему можно. Незнакомца записывает в заявки и бросает NO_ACCESS.
+function access_(user) {
+  const id = String(user.id);
+  if (isOwner_(id)) return { role: 'Владелец', admin: true };
+  const r = rows_(SH.USERS).find(x => String(x[0]) === id);
+  if (r && r[4] === 'Активен') return { role: String(r[3] || 'Сотрудник'), admin: r[3] === 'Админ' };
+  if (r && r[4] === 'Отклонён') throw new Error('NO_ACCESS_DENIED:' + id);
+  if (!r) {
+    withLock_(() => {
+      if (rows_(SH.USERS).some(x => String(x[0]) === id)) return;
+      const uname = user.username ? '@' + user.username : '';
+      sheet_(SH.USERS).appendRow([id, fullName_(user), uname, 'Сотрудник', 'Ожидает', new Date()]);
+      notifyAdmins_('🔔 Заявка на доступ к Кассе\n' + fullName_(user) + (uname ? ' ' + uname : '') + '\nID: ' + id +
+        '\n\nОткройте Кассу → «Доступ», чтобы одобрить.');
+    });
+  }
+  throw new Error('NO_ACCESS:' + id);
+}
+
+function findUserRow_(id) {
+  const idx = rows_(SH.USERS).findIndex(x => String(x[0]) === String(id));
+  return idx < 0 ? 0 : idx + 2;
+}
+
+function setUser_(p, me) {
+  if (isOwner_(p.id)) throw new Error('Владельца изменить нельзя');
+  const row = findUserRow_(p.id);
+  if (!row) throw new Error('Пользователь не найден');
+  const sh = sheet_(SH.USERS);
+  if (p.role !== undefined) {
+    if (ROLES.indexOf(p.role) < 0) throw new Error('Неверная роль');
+    sh.getRange(row, 4).setValue(p.role);
+  }
+  if (p.status !== undefined) {
+    if (['Активен', 'Отклонён', 'Ожидает'].indexOf(p.status) < 0) throw new Error('Неверный статус');
+    if (String(p.id) === String(me.id) && p.status !== 'Активен') throw new Error('Нельзя закрыть доступ самому себе');
+    const was = sh.getRange(row, 5).getValue();
+    sh.getRange(row, 5).setValue(p.status);
+    if (p.status === 'Активен' && was !== 'Активен') {
+      sendTg_(p.id, '✅ Вам открыт доступ к Кассе', true);
+    }
+  }
+}
+
+function addUser_(p) {
+  const id = String(p.id || '').trim();
+  if (!/^\d{5,15}$/.test(id)) throw new Error('Telegram ID — это только цифры');
+  if (isOwner_(id)) throw new Error('Это владелец, у него уже есть доступ');
+  const role = ROLES.indexOf(p.role) >= 0 ? p.role : 'Сотрудник';
+  const row = findUserRow_(id);
+  const sh = sheet_(SH.USERS);
+  if (row) {
+    sh.getRange(row, 4, 1, 2).setValues([[role, 'Активен']]);
+    if (p.name) sh.getRange(row, 2).setValue(String(p.name).trim());
+  } else {
+    sh.appendRow([id, String(p.name || '').trim() || ('id' + id), '', role, 'Активен', new Date()]);
+  }
+  sendTg_(id, '✅ Вам открыт доступ к Кассе', true);
+}
+
+function removeUser_(p, me) {
+  if (String(p.id) === String(me.id)) throw new Error('Нельзя удалить самого себя');
+  if (isOwner_(p.id)) throw new Error('Владельца удалить нельзя');
+  const row = findUserRow_(p.id);
+  if (row) sheet_(SH.USERS).deleteRow(row);
+}
+
+/* ───────────── Сообщения в Telegram ───────────── */
+
+function sendTg_(chatId, text, withButton) {
+  try {
+    const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN');
+    const body = { chat_id: chatId, text: text };
+    if (withButton) body.reply_markup = { inline_keyboard: [[{ text: '💸 Открыть Кассу', web_app: { url: APP_URL } }]] };
+    UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage',
+      { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
+  } catch (e) { console.warn('sendTg_: ' + e); }
+}
+
+function notifyAdmins_(text) {
+  const ids = idList_('ALLOWED_IDS').concat(
+    rows_(SH.USERS).filter(r => r[4] === 'Активен' && r[3] === 'Админ').map(r => String(r[0])));
+  [...new Set(ids)].forEach(id => sendTg_(id, text, true));
+}
+
+// Запустить 1 раз из редактора: даёт скрипту право писать в Telegram и проверяет уведомления
+function testNotify() {
+  ensureSheet_(ss_(), SH.USERS, US_HEAD).getRange('A:A').setNumberFormat('@');
+  notifyAdmins_('✅ Уведомления Кассы работают. Сюда будут приходить заявки на доступ.');
 }
 function idList_(key) {
   return (PropertiesService.getScriptProperties().getProperty(key) || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -163,7 +258,7 @@ function hex_(b) { return b.map(x => ('0' + ((x + 256) % 256).toString(16)).slic
 
 /* ───────────── Чтение ───────────── */
 
-function load_() {
+function load_(acc, me) {
   const tz = ss_().getSpreadsheetTimeZone();
   const clients = rows_(SH.CLIENTS).filter(r => r[0] !== '').map(r => ({
     id: Number(r[0]), name: String(r[1]), manager: String(r[2]),
@@ -175,7 +270,17 @@ function load_() {
     clientId: Number(r[2]), client: String(r[3]), manager: String(r[4]),
     type: String(r[5]), amount: Number(r[6]) || 0, comment: String(r[7] || ''), by: String(r[8] || '')
   }));
-  return { clients: clients, managers: managers, ops: ops, types: TYPES, statuses: STATUSES };
+  const tzf = d => d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : '';
+  const users = acc && acc.admin ? rows_(SH.USERS).filter(r => r[0] !== '').map(r => ({
+    id: String(r[0]), name: String(r[1]), username: String(r[2] || ''), role: String(r[3] || 'Сотрудник'),
+    status: String(r[4] || 'Ожидает'), date: tzf(r[5])
+  })) : [];
+  const owners = acc && acc.admin ? idList_('ALLOWED_IDS') : [];
+  return {
+    clients: clients, managers: managers, ops: ops, types: TYPES, statuses: STATUSES, roles: ROLES,
+    me: me ? { id: String(me.id), name: fullName_(me), role: acc.role, admin: acc.admin } : null,
+    users: users, owners: owners, isAdmin: true
+  };
 }
 
 function sheet_(name) { return ss_().getSheetByName(name); }
@@ -212,12 +317,10 @@ function addOp_(p, who) {
     nextId_(SH.OPS), new Date(+m[1], +m[2] - 1, +m[3]), Number(c[0]), c[1], c[2],
     p.type, amount, String(p.comment || '').slice(0, 500), who, new Date()
   ]);
-  return load_();
 }
 
 function deleteOp_(p) {
   sheet_(SH.OPS).deleteRow(findRow_(SH.OPS, p.id));
-  return load_();
 }
 
 function addClient_(p) {
@@ -228,7 +331,6 @@ function addClient_(p) {
   const status = STATUSES.indexOf(p.status) >= 0 ? p.status : 'В работе';
   sheet_(SH.CLIENTS).appendRow([nextId_(SH.CLIENTS), name, manager, status, String(p.note || ''), new Date()]);
   ensureManager_(manager);
-  return load_();
 }
 
 function updateClient_(p) {
@@ -244,7 +346,6 @@ function updateClient_(p) {
   }
   if (p.note !== undefined) sh.getRange(row, 5).setValue(String(p.note).slice(0, 500));
   if (p.name !== undefined && String(p.name).trim()) sh.getRange(row, 2).setValue(String(p.name).trim());
-  return load_();
 }
 
 function ensureManager_(name) {

@@ -36,6 +36,15 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .sub{color:var(--muted);font-size:12px;margin-top:2px}
 .iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
 .iconbtn svg{width:18px;height:18px}
+.iconbtn{position:relative}
+.hbtns{display:flex;gap:8px}
+.badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acid);color:#090909;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 12px rgba(200,255,26,.7)}
+.ubtns{display:flex;gap:6px}
+.ubtns button{padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px}
+.ok{background:var(--acid);color:#090909}
+.no{background:rgba(255,77,109,.12);color:var(--red);border:1px solid rgba(255,77,109,.4)}
+.hint{color:var(--muted);font-size:12.5px;line-height:1.45;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.idbox{font-family:Unbounded;font-size:22px;color:var(--acid);letter-spacing:.04em;margin:10px 0 4px;user-select:all}
 .demo{background:linear-gradient(90deg,rgba(157,92,255,.18),rgba(200,255,26,.08));border:1px dashed var(--violet);color:#d9c6ff;font-size:12px;padding:8px 12px;border-radius:12px;margin-bottom:12px}
 
 /* chips */
@@ -218,12 +227,13 @@ const I = {
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M15 8l2 2"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
 };
 
 /* ───── state ───── */
 const S = {
-  clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true,
+  clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Сотрудник','Админ'],
   tab:'home', period:'month',
   cFilter:'Все', cQuery:'',
   hType:'Все', hMgr:'Все', hQuery:'',
@@ -240,7 +250,7 @@ async function api(action, payload={}) {
   if (!j.ok) throw new Error(j.error || 'Ошибка');
   return j.data;
 }
-function apply(d){ Object.assign(S, {clients:d.clients, managers:d.managers, ops:d.ops, types:d.types||S.types, statuses:d.statuses||S.statuses, isAdmin:d.isAdmin!==false}); }
+function apply(d){ Object.assign(S, {clients:d.clients, managers:d.managers, ops:d.ops, types:d.types||S.types, statuses:d.statuses||S.statuses, isAdmin:d.isAdmin!==false, me:d.me||null, users:d.users||[], owners:d.owners||[], roles:d.roles||S.roles}); }
 
 /* ───── demo ───── */
 let DB = null;
@@ -254,11 +264,15 @@ function demoApi(action, p){
     const seed=[11,12,14,5,1,13,4]; let s=7;
     for(let i=2;i<=now.getDate();i++){ if(i%2) continue; s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth(),i)),cid,i%3===0?'Депозит':'Ретен',300+(s*37)%2600,'демо'); }
     for(let i=1;i<=28;i+=3){ s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth()-1,i)),cid,i%2?'Депозит':'Ретен',250+(s*53)%3000,'демо'); }
-    DB={clients:cl,ops,managers:[...new Set(cl.map(c=>c.manager))]};
+    DB={clients:cl,ops,managers:[...new Set(cl.map(c=>c.manager))],
+      users:[{id:'5550001111',name:'Новый Сотрудник',username:'@new_user',role:'Сотрудник',status:'Ожидает',date:today()},{id:'5550002222',name:'Алекс',username:'@alex',role:'Админ',status:'Активен',date:yesterday()},{id:'5550003333',name:'Марк',username:'',role:'Сотрудник',status:'Активен',date:yesterday()}]};
   }
-  const out=()=>JSON.parse(JSON.stringify({...DB,isAdmin:true}));
+  const out=()=>JSON.parse(JSON.stringify({...DB,isAdmin:true,owners:['1000000001'],me:{id:'1000000001',name:'Демо-владелец',role:'Владелец',admin:true}}));
   return new Promise(res=>setTimeout(()=>{
     if(action==='addOp'){const c=DB.clients.find(x=>x.id==p.clientId); DB.ops.push({id:Math.max(0,...DB.ops.map(o=>o.id))+1,date:p.date,clientId:c.id,client:c.name,manager:c.manager,type:p.type,amount:+String(p.amount).replace(',','.'),comment:p.comment,by:'Вы'});}
+    if(action==='setUser'){const u=DB.users.find(x=>x.id===p.id); if(p.status) u.status=p.status; if(p.role) u.role=p.role;}
+    if(action==='addUser'){const u=DB.users.find(x=>x.id===p.id); if(u){u.status='Активен';u.role=p.role;} else DB.users.push({id:p.id,name:p.name||'id'+p.id,username:'',role:p.role,status:'Активен',date:today()});}
+    if(action==='removeUser'){DB.users=DB.users.filter(x=>x.id!==p.id);}
     if(action==='deleteOp'){DB.ops=DB.ops.filter(o=>o.id!==p.id);}
     if(action==='addClient'){DB.clients.push({id:Math.max(...DB.clients.map(c=>c.id))+1,name:p.name,manager:p.manager,status:p.status,note:p.note||''}); if(!DB.managers.includes(p.manager)) DB.managers.push(p.manager);}
     if(action==='updateClient'){const c=DB.clients.find(x=>x.id===p.id); Object.assign(c,Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'))); if(p.manager&&!DB.managers.includes(p.manager)) DB.managers.push(p.manager);}
@@ -298,7 +312,34 @@ function renderTabs(){
 function header(title, sub){
   return `${DEMO?'<div class="demo">Демо-режим: открыто не из Telegram, изменения не сохраняются в таблицу</div>':''}
   <div class="top"><div><div class="logo">${title}</div><div class="sub">${sub}</div></div>
-  <button class="iconbtn" data-act="reload" aria-label="Обновить">${I.refresh}</button></div>`;
+  <div class="hbtns">${S.me&&S.me.admin?`<button class="iconbtn" data-act="access" aria-label="Доступ">${I.key}${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`:''}
+  <button class="iconbtn" data-act="reload" aria-label="Обновить">${I.refresh}</button></div></div>`;
+}
+const pendingCount = () => S.users.filter(u=>u.status==='Ожидает').length;
+function sheetAccess(){
+  const pend=S.users.filter(u=>u.status==='Ожидает'), act=S.users.filter(u=>u.status==='Активен'), den=S.users.filter(u=>u.status==='Отклонён');
+  const urow=(u,btns)=>`<div class="row"><div class="av">${esc(initials(u.name))}</div><div class="grow"><div class="t1">${esc(u.name)}</div><div class="t2">${u.username?esc(u.username)+' · ':''}ID ${esc(u.id)}${u.date?' · '+dHuman(u.date):''}</div></div>${btns}</div>`;
+  openSheet(`<h2>Доступ</h2><div class="t2">Кто может открывать Кассу</div>
+    ${pend.length?`<div class="lbl">Заявки (${pend.length})</div><div class="list">${pend.map(u=>urow(u,`<div class="ubtns"><button class="no" data-act="deny" data-id="${esc(u.id)}">✕</button><button class="ok" data-act="approve" data-id="${esc(u.id)}">Одобрить</button></div>`)).join('')}</div>`:''}
+    <div class="lbl">Есть доступ</div><div class="list">
+      ${S.owners.map(id=>`<div class="row"><div class="av r">★</div><div class="grow"><div class="t1">${S.me&&S.me.id===id?esc(S.me.name)+' (вы)':'Владелец'}</div><div class="t2">ID ${esc(id)}</div></div><span class="st st-work">Владелец</span></div>`).join('')}
+      ${act.map(u=>urow(u,`<button class="st ${u.role==='Админ'?'st-topup':'st-empty'}" data-act="userOpen" data-id="${esc(u.id)}">${esc(u.role)} ›</button>`)).join('')}
+    </div>
+    ${den.length?`<div class="lbl">Отклонённые</div><div class="list">${den.map(u=>urow(u,`<button class="st st-empty" data-act="approve" data-id="${esc(u.id)}">Открыть доступ</button>`)).join('')}</div>`:''}
+    <div class="lbl">Добавить вручную</div>
+    <input id="uid" inputmode="numeric" placeholder="Telegram ID (только цифры)">
+    <div class="gap"></div><input id="uname" placeholder="Имя (необязательно)">
+    <div class="gap"></div><div class="seg4" id="urole">${S.roles.map((r,i)=>`<button data-st="${esc(r)}" class="${i===0?'on':''}">${esc(r)}</button>`).join('')}</div>
+    <div class="gap"></div><button class="btn btn-violet" data-act="addUserById">+ Добавить</button>
+    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Админ</b> может одобрять людей. <b>Сотрудник</b> только работает с операциями и клиентами.</div>`);
+}
+function sheetUser(id){
+  const u=S.users.find(x=>x.id===id); if(!u) return;
+  openSheet(`<h2>${esc(u.name)}</h2><div class="t2">${u.username?esc(u.username)+' · ':''}ID ${esc(u.id)}</div>
+    <div class="lbl">Роль</div><div class="seg4" id="erole">${S.roles.map(r=>`<button data-st="${esc(r)}" class="${u.role===r?'on':''}">${esc(r)}</button>`).join('')}</div>
+    <div class="gap"></div><button class="btn btn-acid" data-act="saveRole" data-id="${esc(u.id)}">Сохранить</button>
+    <div class="gap"></div><button class="btn btn-red" data-act="removeUser" data-id="${esc(u.id)}">Убрать доступ</button>
+    <div class="gap"></div><button class="btn btn-ghost" data-act="access">← Назад</button>`);
 }
 function periodChips(){ return `<div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${S.period===k?'on':''}" data-period="${k}">${l}</button>`).join('')}</div>`; }
 
@@ -523,6 +564,19 @@ document.addEventListener('click', async e=>{
       if(ok){ closeSheet(); if(S.tab==='add'){ const c=S.clients.filter(x=>x.name===name).sort((a,b)=>b.id-a.id)[0]; if(c) S.form.clientId=c.id; } render(); }
       return;
     }
+    case 'access': closeSheet(); return setTimeout(sheetAccess, S.tab?200:0);
+    case 'userOpen': return sheetUser(d.id);
+    case 'approve': if(await run('setUser',{id:d.id,status:'Активен'},'Доступ открыт')){ render(); sheetAccess(); } return;
+    case 'deny': if(!(await ask('Отклонить заявку?'))) return; if(await run('setUser',{id:d.id,status:'Отклонён'},'Заявка отклонена')){ render(); sheetAccess(); } return;
+    case 'saveRole': { const r=document.querySelector('#erole .on')?.dataset.st; if(await run('setUser',{id:d.id,role:r},'Роль сохранена')){ render(); sheetAccess(); } return; }
+    case 'removeUser': if(!(await ask('Убрать доступ у этого человека?'))) return; if(await run('removeUser',{id:d.id},'Доступ убран')){ render(); sheetAccess(); } return;
+    case 'addUserById': {
+      const id=document.getElementById('uid').value.trim();
+      if(!/^\d{5,15}$/.test(id)) return toast('ID — только цифры',true);
+      el.disabled=true;
+      const ok=await run('addUser',{id,name:document.getElementById('uname').value.trim(),role:document.querySelector('#urole .on')?.dataset.st},'Пользователь добавлен');
+      el.disabled=false; if(ok){ render(); sheetAccess(); } return;
+    }
     case 'delOp': {
       if(!(await ask('Удалить операцию? Это действие нельзя отменить.'))) return;
       if(await run('deleteOp',{id:+d.id},'Операция удалена')){ closeSheet(); render(); }
@@ -548,6 +602,17 @@ document.addEventListener('change', e=>{
 (async()=>{
   try{ apply(await api('load')); render(); }
   catch(err){
+    const m=/^NO_ACCESS(_DENIED)?:(\d+)/.exec(err.message||'');
+    if(m){
+      document.getElementById('tabbar').innerHTML='';
+      $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
+        <div class="logo" style="margin-bottom:18px">КАС<span>СА</span></div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:8px">${m[1]?'Доступ не одобрен':'Заявка отправлена'}</div>
+        <div class="sub" style="font-size:14px;line-height:1.5">${m[1]?'Администратор отклонил заявку. Если это ошибка, свяжитесь с ним.':'Администратор получил уведомление. Как только он одобрит доступ, бот пришлёт вам сообщение.'}</div>
+        <div class="sub" style="margin-top:18px">Ваш Telegram ID</div><div class="idbox">${m[2]}</div>
+        <div class="gap"></div><button class="btn btn-acid" onclick="location.reload()">Проверить ещё раз</button></div></div>`;
+      return;
+    }
     $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:20px"><div class="logo" style="margin-bottom:14px">КАС<span>СА</span></div>
       <div style="color:var(--red);font-weight:700;margin-bottom:8px">Не удалось загрузить данные</div><div class="sub" style="font-size:13px">${esc(err.message)}</div>
       <div class="gap"></div><button class="btn btn-acid" onclick="location.reload()">Повторить</button></div></div>`;
