@@ -541,8 +541,8 @@ function sheetUser(id){
   const u=S.users.find(x=>x.id===id); if(!u) return;
   openSheet(`<h2>${esc(u.name)}</h2><div class="t2">${u.username?esc(u.username)+' · ':''}ID ${esc(u.id)}</div>
     <div class="lbl">Роль</div><div class="seg4" id="erole">${S.roles.map(r=>`<button data-st="${esc(r)}" class="${u.role===r?'on':''}">${esc(r)}</button>`).join('')}</div>
-    <div class="lbl">Кто это в «Команде»</div><select id="elink"><option value="">Не выбран</option>${S.staff.filter(x=>x.active&&(x.role==='Менеджер'||x.role==='Тим')).map(x=>`<option ${linkOf(u)===x.name?'selected':''} value="${esc(x.name)}">${esc(x.name)} · ${esc(x.role)}</option>`).join('')}</select>
-    <div class="hint">Нужно для отчётов: по этой связи менеджер видит свои отчёты, а тим — свою команду.</div>
+    <div class="lbl">Кто это в «Команде»</div><select id="elink"><option value="">Не выбран</option>${staffGroups(S.staff.filter(x=>x.active||linkOf(u)===x.name)).map(g=>`<optgroup label="${esc(g.t)}">${g.m.map(x=>`<option ${linkOf(u)===x.name?'selected':''} value="${esc(x.name)}">${esc(x.name)} · ${esc(x.role)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <div class="hint">По этой связи человек везде отображается как этот сотрудник: его отчёты, его команда и чаты команды.</div>
     ${S.chats.length?`<div class="lbl">Чаты</div><div class="list">${S.chats.map(c=>{ const own=(c.users||{})[String(u.id)]||'', au=chatAutoLevel(c,u);
       return `<div class="row"><div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2">${own?'задано вручную':'авто: '+esc(au.toLowerCase())+(c.team&&au!=='Нет'&&au!==(c.roles||{})[u.role]?' (команда)':'')}</div></div>
       <select data-uchat="${c.id}" style="width:auto;padding:8px 30px 8px 10px"><option value="">Авто</option>${CLV.map(x=>`<option ${own===x?'selected':''}>${x}</option>`).join('')}</select></div>`; }).join('')}</div>
