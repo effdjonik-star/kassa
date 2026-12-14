@@ -53,6 +53,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .grid2 label{display:block;color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:0 0 5px 2px}
 .rbtns{display:flex;gap:6px;flex-wrap:wrap}
 .rbtns button{padding:9px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:12.5px}
+.rbtns a{padding:9px 12px;border-radius:10px;background:rgba(200,255,26,.1);border:1px solid rgba(200,255,26,.4);color:var(--acid);font-weight:700;font-size:12.5px;text-decoration:none}
 .rbtns button:active{background:var(--acid);color:#090909}
 .idbox{font-family:Unbounded;font-size:22px;color:var(--acid);letter-spacing:.04em;margin:10px 0 4px;user-select:all}
 .demo{background:linear-gradient(90deg,rgba(157,92,255,.18),rgba(200,255,26,.08));border:1px dashed var(--violet);color:#d9c6ff;font-size:12px;padding:8px 12px;border-radius:12px;margin-bottom:12px}
@@ -245,7 +246,7 @@ const I = {
 /* ───── state ───── */
 const S = {
   clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Руководство','Тим','Менеджер','Ретен'],
-  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Руководитель'], payMonth:today().slice(0,7), showFired:false,
+  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Ретен'], payMonth:today().slice(0,7), showFired:false,
   tab:'home', period:'month',
   cFilter:'Все', cQuery:'',
   hType:'Все', hMgr:'Все', hQuery:'',
@@ -295,10 +296,10 @@ function demoApi(action, p){
     for(let i=1;i<=28;i+=3){ s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth()-1,i)),cid,i%2?'Депозит':'Ретен',250+(s*53)%3000,'демо'); }
     const st=(name,role,rate,team='')=>({name,active:true,role,rate,team});
     DB={clients:cl,ops,
-      staff:[st('Шеф','Руководитель',3000),st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
+      staff:[{...st('Шеф','Ретен',3000),tg:'@demo_boss',phone:'+380000000000',start:'2025-01-10'},st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
         st('Алекс','Менеджер',700,'Тим Север'),st('Ник','Менеджер',700,'Тим Север'),st('Макс','Менеджер',700,'Тим Север'),st('Марк','Менеджер',700,'Тим Север'),
         st('Рита','Менеджер',700,'Тим Юг'),st('Влад','Менеджер',700,'Тим Юг'),st('Лана','Менеджер',700,'Тим Юг'),st('Дана','Менеджер',700,'Тим Юг'),
-        st('Олег','Менеджер',700),st('Тимур','Менеджер',700),st('Вика','Менеджер',700),st('Техник Ваня','Техник',1000)],
+        {...st('Олег','Менеджер',700),start:today().slice(0,8)+'21'},st('Тимур','Менеджер',700),st('Вика','Менеджер',700),st('Техник Ваня','Техник',1000)],
       pay:[{month:today().slice(0,7),name:'Алекс',advance:100,absent:0,bonus:0,manual:null,paid:null,paidDate:'',note:''},
            {month:today().slice(0,7),name:'Техник Ваня',advance:0,absent:2,bonus:50,manual:null,paid:null,paidDate:'',note:'бонус за выходные'}],
       users:[{id:'5550001111',name:'Новый Сотрудник',username:'@new_user',role:'Менеджер',status:'Ожидает',date:today()},{id:'5550002222',name:'Алекс',username:'@alex',role:'Тим',status:'Активен',date:yesterday()},{id:'5550003333',name:'Марк',username:'',role:'Ретен',status:'Активен',date:yesterday()}]};
@@ -310,10 +311,10 @@ function demoApi(action, p){
     if(action==='addUser'){const u=DB.users.find(x=>x.id===p.id); if(u){u.status='Активен';u.role=p.role;} else DB.users.push({id:p.id,name:p.name||'id'+p.id,username:'',role:p.role,status:'Активен',date:today()});}
     if(action==='removeUser'){DB.users=DB.users.filter(x=>x.id!==p.id);}
     if(action==='deleteOp'){DB.ops=DB.ops.filter(o=>o.id!==p.id);}
-    if(action==='addStaff'){ if(DB.staff.some(x=>x.name===p.name)) return rej(new Error('Такое имя уже есть')); DB.staff.push({name:p.name,active:true,role:p.role,rate:+p.rate||700,team:p.role==='Менеджер'?p.team:''}); }
+    if(action==='addStaff'){ if(DB.staff.some(x=>x.name===p.name)) return rej(new Error('Такое имя уже есть')); DB.staff.push({name:p.name,active:true,role:p.role,rate:+p.rate||700,team:p.role==='Менеджер'?p.team:'',tg:p.tg,phone:p.phone,address:p.address,start:p.start,end:p.end,note:p.note}); }
     if(action==='updateStaff'){ const x=DB.staff.find(y=>y.name===p.name); const nn=(p.newName||'').trim();
       if(nn&&nn!==p.name){ if(DB.staff.some(y=>y.name===nn)) return rej(new Error('Такое имя уже есть')); DB.clients.forEach(c=>{if(c.manager===p.name)c.manager=nn}); DB.ops.forEach(o=>{if(o.manager===p.name)o.manager=nn}); DB.pay.forEach(q=>{if(q.name===p.name)q.name=nn}); DB.staff.forEach(y=>{if(y.team===p.name)y.team=nn}); x.name=nn; }
-      Object.assign(x,{role:p.role,rate:+p.rate||x.rate,team:p.role==='Менеджер'?p.team:'',active:p.active}); }
+      Object.assign(x,{role:p.role,rate:+p.rate||x.rate,team:p.role==='Менеджер'?p.team:'',active:p.active,tg:p.tg,phone:p.phone,address:p.address,start:p.start,end:p.end,note:p.note}); }
     if(action==='savePay'){ let q=DB.pay.find(y=>y.month===p.month&&y.name===p.name); if(!q){q={month:p.month,name:p.name,advance:0,absent:0,bonus:0,manual:null,paid:null,paidDate:'',note:''};DB.pay.push(q);}
       const n=v=>v===''||v==null?null:+String(v).replace(',','.');
       ['advance','absent','bonus'].forEach(k=>{ if(p[k]!==undefined) q[k]=n(p[k])||0; }); if(p.manual!==undefined) q.manual=n(p.manual);
@@ -500,7 +501,7 @@ function historyList(){
 /* ───── команды ───── */
 function staffGroups(list){
   const tims=list.filter(x=>x.role==='Тим'), timNames=tims.map(t=>t.name), G=[];
-  const heads=list.filter(x=>x.role==='Руководитель'); if(heads.length) G.push({t:'Руководство',m:heads});
+  const heads=list.filter(x=>x.role==='Ретен'||x.role==='Руководитель'); if(heads.length) G.push({t:'Ретен',m:heads});
   tims.forEach(t=>G.push({t:'Команда '+t.name, lead:t.name, m:[t,...list.filter(x=>x.role==='Менеджер'&&x.team===t.name)]}));
   const free=list.filter(x=>x.role==='Менеджер'&&!timNames.includes(x.team)); if(free.length) G.push({t:'Без команды',m:free});
   const tech=list.filter(x=>x.role==='Техник'); if(tech.length) G.push({t:'Техники',m:tech});
@@ -514,9 +515,9 @@ function vTeam(){
     const ret=g.lead?g.m.filter(x=>x.role==='Менеджер').reduce((a,x)=>a+(mg[x.name]?.r||0),0):0;
     return `<div class="day"><span>${esc(g.t)}</span>${money&&g.lead?`<b>ретен ${fmt(ret)}</b>`:''}</div><div class="list">${g.m.map(x=>{
       const m=mg[x.name]; const isM=x.role==='Менеджер';
-      return `<div class="row" ${money?`data-staff="${esc(x.name)}"`:''}><div class="av ${x.role==='Тим'?'r':x.role==='Руководитель'?'d':''}">${esc(initials(x.name))}</div>
+      return `<div class="row" ${money?`data-staff="${esc(x.name)}"`:''}><div class="av ${x.role==='Тим'?'r':x.role==='Ретен'?'d':''}">${esc(initials(x.name))}</div>
         <div class="grow"><div class="t1">${esc(x.name)}${x.active?'':' <span class="st st-cut">уволен</span>'}</div>
-        <div class="t2">${esc(x.role)}${money?' · ставка '+fmt(x.rate):''}${money&&isM&&m?` · деп ${fmt(m.d)} · рет ${fmt(m.r)}`:''}</div></div>
+        <div class="t2">${esc(x.role)}${money?' · ставка '+fmt(x.rate):''}${money&&x.start?' · с '+dHuman(x.start):''}${money&&isM&&m?` · деп ${fmt(m.d)} · рет ${fmt(m.r)}`:''}</div></div>
         ${money&&isM?`<div class="amt ${m&&m.t?'r':''}">${fmt(m?m.t:0)}</div>`:''}</div>`;}).join('')||'<div class="empty">Пусто</div>'}</div>`;
   }).join('');
   return `${header('Команда',`${S.staff.filter(x=>x.active).length} сотрудников`)}${money?periodChips():''}
@@ -527,11 +528,22 @@ function vTeam(){
 function sheetStaff(name){
   const x=name?S.staff.find(y=>y.name===name):{name:'',role:'Менеджер',rate:700,team:'',active:true}; if(!x) return;
   const tims=S.staff.filter(y=>y.role==='Тим'&&y.active).map(y=>y.name);
+  const tgUser=(x.tg||'').trim().replace(/^@/,'').replace(/^https?:\/\/t\.me\//,'');
+  const contacts=name&&(x.phone||tgUser)?`<div class="gap"></div><div class="rbtns">${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}">📞 ${esc(x.phone)}</a>`:''}${tgUser&&!/^\d+$/.test(tgUser)?`<button data-act="openTg" data-u="${esc(tgUser)}">✈️ @${esc(tgUser)}</button>`:''}</div>`:'';
   openSheet(`<h2>${name?esc(name):'Новый сотрудник'}</h2>
+    ${name?`<div class="t2">${esc(x.role)}${x.team?' · команда '+esc(x.team):''}${x.start?' · с '+dHuman(x.start):''}${x.end?' · уволен '+dHuman(x.end):''}</div>`:''}${contacts}
     <div class="lbl">Имя</div><input id="sn" value="${esc(x.name)}" placeholder="Уникальное имя или ник">
     <div class="lbl">Роль</div><div class="seg4" id="sr">${S.staffRoles.map(r=>`<button data-st="${esc(r)}" class="${x.role===r?'on':''}">${esc(r)}</button>`).join('')}</div>
     <div class="lbl">Ставка, $</div><input id="srate" inputmode="decimal" value="${x.rate}">
     <div class="lbl">Команда (для менеджера)</div><select id="steam"><option value="">Без команды</option>${tims.map(t=>`<option ${x.team===t?'selected':''} value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
+    <div class="lbl">Контакты</div>
+    <div class="grid2"><div><label>Telegram</label><input id="stg" value="${esc(x.tg||'')}" placeholder="@username или ID"></div>
+      <div><label>Телефон</label><input id="sph" inputmode="tel" value="${esc(x.phone||'')}" placeholder="+380…"></div></div>
+    <div class="gap"></div><input id="sad" value="${esc(x.address||'')}" placeholder="Адрес (необязательно)">
+    <div class="lbl">Даты</div>
+    <div class="grid2"><div><label>Начал работать</label><input type="date" id="sst" value="${esc(x.start||'')}"></div>
+      <div><label>Уволен</label><input type="date" id="sen" value="${esc(x.end||'')}"></div></div>
+    <div class="lbl">Заметка</div><textarea id="snote" placeholder="Например: реквизиты, договорённости">${esc(x.note||'')}</textarea>
     ${name?`<div class="lbl">Статус</div><div class="seg4" id="sa"><button data-st="1" class="${x.active?'on':''}">Работает</button><button data-st="0" class="${x.active?'':'on'}">Уволен</button></div>`:''}
     <div class="gap"></div><button class="btn btn-acid" data-act="${name?'saveStaff':'createStaff'}" data-name="${esc(name||'')}">${name?'Сохранить':'Добавить'}</button>
     <div class="hint">Имя должно быть уникальным: по нему считаются операции и зарплата. Если переименовать, имя поменяется во всех таблицах.<br><br>Менеджеры с депозитом больше 1500$ автоматически получают ставку 900$ в этом месяце.</div>`);
@@ -565,7 +577,7 @@ function calcOne(st, ops, p){
     const ret=ops.filter(o=>!isD(o.type)&&members.includes(o.manager)).reduce((a,o)=>a+o.amount,0), pct=teamPct(ret);
     L.push({k:`Ретен команды ${fmt(ret)}`, s:`${pct}% · менеджеров: ${members.length} (до 20 000 — 1%, до 60 000 — 2%, от 60 000 — 3%)`, v:ret*pct/100});
     info=`ретен команды ${fmt(ret)} · ${pct}%`;
-  } else if(st.role==='Руководитель'){
+  } else if(st.role==='Ретен'||st.role==='Руководитель'){
     L.push({k:'Ставка', v:base});
     const tot=ops.reduce((a,o)=>a+o.amount,0);
     L.push({k:`Оборот ${fmt(tot)}`, s:`${CFG.HEAD_PCT}% от всех депозитов и ретена`, v:tot*CFG.HEAD_PCT/100});
@@ -584,7 +596,7 @@ function calcPay(month){
   const ops=S.ops.filter(o=>o.date.slice(0,7)===month);
   const payBy={}; S.pay.filter(p=>p.month===month).forEach(p=>payBy[p.name]=p);
   const names=[]; const add=n=>{ if(n&&!names.includes(n)) names.push(n); };
-  S.staff.filter(x=>x.active).forEach(x=>add(x.name)); ops.forEach(o=>add(o.manager)); Object.keys(payBy).forEach(add);
+  S.staff.filter(x=>(x.active||(x.end&&x.end.slice(0,7)>=month))&&(!x.start||x.start.slice(0,7)<=month)).forEach(x=>add(x.name)); ops.forEach(o=>add(o.manager)); Object.keys(payBy).forEach(add);
   return names.map(n=>{ const st=S.staff.find(x=>x.name===n)||{name:n,role:'Менеджер',rate:700,team:'',active:false,ghost:true}; return calcOne(st, ops, payBy[n]||{}); });
 }
 function vPay(){
@@ -605,6 +617,16 @@ function vPay(){
     ${groups||'<div class="list"><div class="empty">Нет сотрудников</div></div>'}
     <div class="hint">Нажмите на сотрудника: там расшифровка, аванс, дни отсутствия, бонус, округление и отметка о выплате. Суммы без округления, до центов.</div>`;
 }
+function missDays(st, month){
+  const [y,m]=month.split('-').map(Number), dim=new Date(y,m,0).getDate(); let miss=0, why=[];
+  if(st.start&&st.start.slice(0,7)===month){ const d=+st.start.slice(8)-1; if(d>0){ miss+=d; why.push('начал '+dHuman(st.start)); } }
+  if(st.end&&st.end.slice(0,7)===month){ const d=dim-+st.end.slice(8); if(d>0){ miss+=d; why.push('уволен '+dHuman(st.end)); } }
+  return {miss, why:why.join(', ')};
+}
+function missHint(st){
+  const {miss,why}=missDays(st,S.payMonth); if(!miss) return '';
+  return `<div class="hint">Работал не весь месяц (${esc(why)}): не хватает <b>${miss} дн.</b> — это −${fmt(miss*CFG.DAY)}$. <button style="color:var(--acid);font-weight:800" data-act="fillMiss" data-n="${miss}">Подставить в «Дней отсутствия»</button></div>`;
+}
 function sheetPay(name){
   const r=calcPay(S.payMonth).find(x=>x.st.name===name); if(!r) return; const p=r.p;
   const v=n=>n?String(n):'';
@@ -612,6 +634,7 @@ function sheetPay(name){
     <div class="list" style="margin-top:14px">${r.lines.map(l=>`<div class="pl"><div>${esc(l.k)}${l.s?`<small>${esc(l.s)}</small>`:''}</div><div class="v ${l.v<0?'neg':''}">${l.v<0?'−':'+'}${fmt(Math.abs(l.v))}</div></div>`).join('')}
       <div class="pl"><div><b>Итого по расчёту</b></div><div class="v" style="color:var(--acid)">${fmt(r.calc)}</div></div>
       ${r.manual!=null?`<div class="pl"><div><b>К выплате</b><small>задано вручную</small></div><div class="v" style="color:var(--acid)">${fmt(r.manual)}</div></div>`:''}</div>
+    ${missHint(r.st)}
     <div class="lbl">Корректировки</div>
     <div class="grid2">
       <div><label>Аванс, $</label><input id="pa" inputmode="decimal" value="${v(p.advance)}" placeholder="0"></div>
@@ -773,15 +796,20 @@ document.addEventListener('click', async e=>{
       const ok=await run('addUser',{id,name:document.getElementById('uname').value.trim(),role:document.querySelector('#urole .on')?.dataset.st},'Пользователь добавлен');
       el.disabled=false; if(ok){ render(); sheetAccess(); } return;
     }
+    case 'fillMiss': { const i=document.getElementById('pd'); i.value=String((+i.value||0)+ +d.n); haptic(); return toast('Не забудьте сохранить'); }
+    case 'openTg': { const u='https://t.me/'+d.u; try{ tg&&tg.openTelegramLink? tg.openTelegramLink(u) : window.open(u,'_blank'); }catch(e){ window.open(u,'_blank'); } return; }
     case 'toggleFired': S.showFired=!S.showFired; return render();
     case 'newStaff': return sheetStaff(null);
     case 'createStaff': case 'saveStaff': {
       const nm=document.getElementById('sn').value.trim(); if(!nm) return toast('Введите имя',true);
-      const body={role:document.querySelector('#sr .on')?.dataset.st, rate:document.getElementById('srate').value, team:document.getElementById('steam').value};
+      const gv=id=>document.getElementById(id).value.trim();
+      const body={role:document.querySelector('#sr .on')?.dataset.st, rate:gv('srate'), team:gv('steam'),
+        tg:gv('stg'), phone:gv('sph'), address:gv('sad'), start:gv('sst'), end:gv('sen'), note:document.getElementById('snote').value};
+      let act=document.querySelector('#sa .on')?.dataset.st==='1'; if(body.end && body.end<=today()) act=false;
       el.disabled=true;
       const ok = d.act==='createStaff'
         ? await run('addStaff',{...body,name:nm},'Сотрудник добавлен')
-        : await run('updateStaff',{...body,name:d.name,newName:nm,active:document.querySelector('#sa .on')?.dataset.st==='1'},'Сохранено');
+        : await run('updateStaff',{...body,name:d.name,newName:nm,active:act},'Сохранено');
       el.disabled=false; if(ok){ closeSheet(); render(); } return;
     }
     case 'payRound': {
