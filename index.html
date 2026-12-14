@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>КАССА</title>
+<title>Новая Эра</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,13 +31,13 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
-.logo{font-family:Unbounded;font-weight:800;font-size:22px;letter-spacing:.04em}
+.logo{font-family:Unbounded;font-weight:800;font-size:clamp(15px,4.6vw,19px);letter-spacing:.02em;white-space:nowrap}
 .logo span{color:var(--acid);text-shadow:0 0 18px rgba(200,255,26,.55)}
 .sub{color:var(--muted);font-size:12px;margin-top:2px}
-.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.iconbtn{width:37px;height:37px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
 .iconbtn svg{width:18px;height:18px}
 .iconbtn{position:relative}
-.hbtns{display:flex;gap:8px}
+.hbtns{display:flex;gap:6px;flex:none}
 .badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acid);color:#090909;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 12px rgba(200,255,26,.7)}
 .ubtns{display:flex;gap:6px}
 .ubtns button{padding:8px 12px;border-radius:10px;font-weight:800;font-size:12px}
@@ -584,7 +584,7 @@ function vHome(){
   const inWork=S.clients.filter(c=>c.status==='В работе').length;
   const topMax=Math.max(1,...mg.map(m=>m.t));
   const recent=[...S.ops].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,5);
-  return `${header('КАС<span>СА</span>','Депозиты и ретены · USDT')}${periodChips()}
+  return `${header('НОВАЯ <span>ЭРА</span>','Депозиты и ретены · USDT')}${periodChips()}
   <div class="hero fade"><div class="hero-label">Общая сумма · ${periodLabel(S.period)}</div>
     <div class="hero-num">${fmt(s.t)}<span>USDT</span></div>
     <div class="split"><div class="ps"><small><i class="dot-d"></i>Депозит</small><b>${fmt(s.d)}</b></div>
@@ -924,7 +924,7 @@ function vRet(){
   const [a,b]=range(S.period); let d=0,r=0;
   S.totals.filter(x=>x.date>=a&&x.date<=b).forEach(x=>isD(x.type)?d+=x.amount:r+=x.amount);
   const groups=staffGroups(S.staff.filter(x=>x.active)).map(g=>`<div class="day"><span>${esc(g.t)}</span></div><div class="list">${g.m.map(x=>`<div class="row"><div class="av ${x.role==='Тим'?'r':''}">${esc(initials(x.name))}</div><div class="grow"><div class="t1">${esc(x.name)}</div><div class="t2">${esc(x.role)}</div></div></div>`).join('')}</div>`).join('');
-  return `${header('КАС<span>СА</span>','Только просмотр')}${periodChips()}
+  return `${header('НОВАЯ <span>ЭРА</span>','Только просмотр')}${periodChips()}
     <div class="hero fade"><div class="hero-label">Всего · ${periodLabel(S.period)}</div>
       <div class="hero-num">${fmt(d+r)}<span>USDT</span></div>
       <div class="split"><div class="ps"><small><i class="dot-d"></i>Депозиты</small><b>${fmt(d)}</b></div>
@@ -933,7 +933,7 @@ function vRet(){
 }
 function vNone(){
   return `<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
-    <div class="logo" style="margin-bottom:18px">КАС<span>СА</span></div>
+    <div class="logo" style="margin-bottom:18px">НОВАЯ <span>ЭРА</span></div>
     <div style="font-weight:800;font-size:17px;margin-bottom:8px">Доступ открыт ✅</div>
     <div class="sub" style="font-size:14px;line-height:1.5">Ваша роль: ${esc(myRole())}. Разделы для вас появятся позже. Если вы менеджер или тим, а отчётов нет — попросите руководство связать вас с сотрудником в «Доступе».</div>
     <div class="gap"></div><button class="btn btn-ghost" onclick="location.reload()">Обновить</button></div></div>`;
@@ -1413,7 +1413,7 @@ function sheetAccCfg(){
 function showStopped(){
   S.tab='stopped'; closeSheet(); document.getElementById('tabbar').innerHTML='';
   $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
-    <div class="logo" style="margin-bottom:18px">КАС<span>СА</span></div>
+    <div class="logo" style="margin-bottom:18px">НОВАЯ <span>ЭРА</span></div>
     <div style="font-size:42px;margin-bottom:8px">⛔</div>
     <div style="font-weight:800;font-size:17px;margin-bottom:8px">Приложение временно остановлено</div>
     <div class="sub" style="font-size:14px;line-height:1.5">Руководство отключило доступ для всех. Как только его включат, приложение снова заработает.</div>
@@ -1760,14 +1760,14 @@ document.addEventListener('change', e=>{
     if(m){
       document.getElementById('tabbar').innerHTML='';
       $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
-        <div class="logo" style="margin-bottom:18px">КАС<span>СА</span></div>
+        <div class="logo" style="margin-bottom:18px">НОВАЯ <span>ЭРА</span></div>
         <div style="font-weight:800;font-size:17px;margin-bottom:8px">${m[1]?'Доступ не одобрен':'Заявка отправлена'}</div>
         <div class="sub" style="font-size:14px;line-height:1.5">${m[1]?'Администратор отклонил заявку. Если это ошибка, свяжитесь с ним.':'Администратор получил уведомление. Как только он одобрит доступ, бот пришлёт вам сообщение.'}</div>
         <div class="sub" style="margin-top:18px">Ваш Telegram ID</div><div class="idbox">${m[2]}</div>
         <div class="gap"></div><button class="btn btn-acid" onclick="location.reload()">Проверить ещё раз</button></div></div>`;
       return;
     }
-    $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:20px"><div class="logo" style="margin-bottom:14px">КАС<span>СА</span></div>
+    $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:20px"><div class="logo" style="margin-bottom:14px">НОВАЯ <span>ЭРА</span></div>
       <div style="color:var(--red);font-weight:700;margin-bottom:8px">Не удалось загрузить данные</div><div class="sub" style="font-size:13px">${esc(err.message)}</div>
       <div class="gap"></div><button class="btn btn-acid" onclick="location.reload()">Повторить</button></div></div>`;
   }
