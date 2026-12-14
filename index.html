@@ -1777,22 +1777,33 @@ document.addEventListener('change', e=>{
   if(e.target.id==='fdate'){ S.form.date=e.target.value||today(); render(); }
 });
 
+/* ───── экран для тех, у кого ещё нет доступа ───── */
+function accessScreen(kind, id){
+  const T={ new:['Добро пожаловать!','Чтобы пользоваться «Новой Эрой», отправьте запрос. Администрация подтвердит доступ и назначит вам роль.'],
+    wait:['Запрос отправлен','Ожидайте подтверждения и назначения роли администрацией. Приложение можно закрыть: когда доступ откроют, бот пришлёт сообщение.'],
+    denied:['Доступ не одобрен','Администрация отклонила запрос. Если это ошибка, свяжитесь с руководством.'] }[kind];
+  $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
+    <div class="logo" style="margin-bottom:18px">НОВАЯ <span>ЭРА</span></div>
+    <div style="font-size:42px;margin-bottom:8px">${kind==='new'?'👋':kind==='wait'?'⏳':'⛔'}</div>
+    <div style="font-weight:800;font-size:17px;margin-bottom:8px">${T[0]}</div>
+    <div class="sub" style="font-size:14px;line-height:1.5">${T[1]}</div>
+    <div class="sub" style="margin-top:18px">Ваш Telegram ID</div><div class="idbox">${id}</div>
+    <div class="gap"></div>
+    ${kind==='new'?`<button class="btn btn-acid" id="reqbtn">Отправить запрос</button>`
+      :kind==='wait'?`<button class="btn btn-acid" onclick="tg&&tg.close?tg.close():location.reload()">Закрыть приложение</button><div class="gap"></div><button class="btn btn-ghost" onclick="location.reload()">Проверить ещё раз</button>`
+      :`<button class="btn btn-ghost" onclick="location.reload()">Проверить ещё раз</button>`}</div></div>`;
+  const b=document.getElementById('reqbtn');
+  if(b) b.onclick=async()=>{ b.disabled=true; b.textContent='Отправляю…';
+    try{ await api('requestAccess'); haptic('ok'); accessScreen('wait', id); }
+    catch(e){ b.disabled=false; b.textContent='Отправить запрос'; toast(e.message||'Не удалось отправить',true); } };
+}
 /* ───── start ───── */
 (async()=>{
   try{ apply(await api('load')); render(); const oc=+(new URLSearchParams(location.search).get('chat')||0); if(oc && S.chats.some(c=>c.id===oc)){ S.prevTab=S.tab; chatOpen(oc); } }
   catch(err){
     if(S.tab==='stopped') return;
-    const m=/^NO_ACCESS(_DENIED)?:(\d+)/.exec(err.message||'');
-    if(m){
-      document.getElementById('tabbar').innerHTML='';
-      $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
-        <div class="logo" style="margin-bottom:18px">НОВАЯ <span>ЭРА</span></div>
-        <div style="font-weight:800;font-size:17px;margin-bottom:8px">${m[1]?'Доступ не одобрен':'Заявка отправлена'}</div>
-        <div class="sub" style="font-size:14px;line-height:1.5">${m[1]?'Администратор отклонил заявку. Если это ошибка, свяжитесь с ним.':'Администратор получил уведомление. Как только он одобрит доступ, бот пришлёт вам сообщение.'}</div>
-        <div class="sub" style="margin-top:18px">Ваш Telegram ID</div><div class="idbox">${m[2]}</div>
-        <div class="gap"></div><button class="btn btn-acid" onclick="location.reload()">Проверить ещё раз</button></div></div>`;
-      return;
-    }
+    const m=/^NO_ACCESS(_DENIED|_NEW)?:(\d+)/.exec(err.message||'');
+    if(m){ document.getElementById('tabbar').innerHTML=''; accessScreen(m[1]==='_DENIED'?'denied':m[1]==='_NEW'?'new':'wait', m[2]); return; }
     $app.innerHTML=`<div class="loader"><div style="text-align:center;padding:20px"><div class="logo" style="margin-bottom:14px">НОВАЯ <span>ЭРА</span></div>
       <div style="color:var(--red);font-weight:700;margin-bottom:8px">Не удалось загрузить данные</div><div class="sub" style="font-size:13px">${esc(err.message)}</div>
       <div class="gap"></div><button class="btn btn-acid" onclick="location.reload()">Повторить</button></div></div>`;
