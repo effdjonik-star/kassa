@@ -447,7 +447,7 @@ function demoApi(action, p){
     if(action==='photoGet'){ return DB.photos[p.id]?res({data:DB.photos[p.id]}):rej(new Error('Фото не найдено')); }
     if(['chatGet','chatSend','chatEditMsg','chatDelMsg'].includes(action)){
       const c=DB.chats.find(x=>x.id===p.id), lv=c?chatLv(c,demoMe):'Нет'; if(lv==='Нет') return rej(new Error('Нет доступа к чату'));
-      if(action==='chatSend'){ if(!canWrite(lv)) return rej(new Error('В этом чате можно только читать')); DB.msgs.push({id:Math.max(0,...DB.msgs.map(m=>m.id))+1,chatId:p.id,ts:new Date().toISOString(),byId:demoMe.id,by:demoMe.name,text:String(p.text||'').slice(0,2000),edited:false,topic:p.topic||'',photo:p.photo?savePh([p.photo])[0]:''}); }
+      if(action==='chatSend'){ if(!canWrite(lv)) return rej(new Error('В этом чате можно только читать')); DB.msgs.push({id:Math.max(0,...DB.msgs.map(m=>m.id))+1,chatId:p.id,ts:new Date().toISOString(),byId:demoMe.id,by:demoMe.name,text:String(p.text||'').slice(0,2000),edited:false,topic:p.topic||'',photo:p.photo?savePh([p.photo])[0]:'',cid:p.cid||''}); }
       if(action==='chatEditMsg'){ const m=DB.msgs.find(x=>x.id===p.msgId); if(!m||m.byId!==demoMe.id||!canWrite(lv)) return rej(new Error('Можно менять только свои сообщения')); m.text=String(p.text).slice(0,2000); m.edited=true; }
       if(action==='chatDelMsg'){ const m=DB.msgs.find(x=>x.id===p.msgId); if(!m||(m.byId!==demoMe.id&&lv!=='Админ')) return rej(new Error('Нет прав удалить это сообщение')); DB.msgs=DB.msgs.filter(x=>x!==m); }
       return res(chatOut(p.id));
@@ -1227,6 +1227,18 @@ async function chatLoad(quiet){
   try{ const r=await api('chatGet',{id, ver:S.chat.loaded?S.chat.ver:''}); if(S.chat.id===id) chatApply(r); }
   catch(e){ if(!quiet || /доступ|не найден/i.test(e.message||'')){ toast(e.message||'Ошибка сети',true); if(/доступ|не найден/i.test(e.message||'')) chatsList(); } }
 }
+/* Отправка с проверкой: если ответ потерялся в сети, смотрим, дошло ли сообщение (по номеру cid), и повторяем один раз — без дублей */
+async function chatSendSafe(p){
+  const cid=Date.now().toString(36)+Math.random().toString(36).slice(2,8), body={...p, cid};
+  try{ return await api('chatSend', body); }
+  catch(e){
+    if(/доступ|только читать|Пустое|не найден|остановлено/i.test(e.message||'')) throw e;
+    await new Promise(r=>setTimeout(r,1200));
+    try{ const g=await api('chatGet',{id:p.id}); if((g.messages||[]).some(m=>m.cid===cid)) return g; }catch(_){}
+    try{ return await api('chatSend', body); }
+    catch(e2){ throw new Error('Сообщение не отправилось — проверьте интернет и попробуйте ещё раз'); }
+  }
+}
 async function chatPollLoop(){
   if(pollOn) return; pollOn=true;
   while(S.tab==='chat' && S.chat.id){
@@ -1627,8 +1639,8 @@ document.addEventListener('click', async e=>{
       try{
         let r;
         if(S.chat.editId) r=await api('chatEditMsg',{id:S.chat.id,msgId:S.chat.editId,text});
-        else if(!att.length) r=await api('chatSend',{id:S.chat.id,text,topic});
-        else for(let i=0;i<att.length;i++){ r=await api('chatSend',{id:S.chat.id,text:i===0?text:'',photo:att[i],topic}); S.chat.att.shift(); }
+        else if(!att.length) r=await chatSendSafe({id:S.chat.id,text,topic});
+        else for(let i=0;i<att.length;i++){ r=await chatSendSafe({id:S.chat.id,text:i===0?text:'',photo:att[i],topic}); S.chat.att.shift(); }
         t.value=''; S.chat.att=[]; S.chat.editId=null; S.chat.sig=''; chatApply(r); render(); scrollBottom(); haptic('ok');
       } catch(err){ toast(err.message||'Не отправлено',true); const b=document.getElementById('cphs'); if(b) b.innerHTML=phStrip(S.chat.att,'cphRm'); }
       el.disabled=false; return;
