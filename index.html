@@ -162,10 +162,10 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
   background:linear-gradient(180deg,rgba(6,6,8,0),rgba(6,6,8,.92) 30%)}
 .tabs{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;
   background:rgba(18,18,24,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:6px}
-.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;color:var(--dim);font-size:10.5px;font-weight:700}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;color:var(--dim);font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden}
 .tab svg{width:21px;height:21px}
 .tab.on{color:var(--acid)}
-.plus{justify-self:center;width:54px;height:54px;border-radius:18px;margin-top:-26px;background:var(--acid);color:#090909;display:grid;place-items:center;
+.plus{justify-self:center;width:50px;height:50px;border-radius:18px;margin-top:-26px;background:var(--acid);color:#090909;display:grid;place-items:center;
   box-shadow:0 0 0 5px var(--bg),0 0 30px rgba(200,255,26,.6)}
 .plus svg{width:26px;height:26px}
 .plus.on{background:var(--violet);color:#fff;box-shadow:0 0 0 5px var(--bg),0 0 30px rgba(157,92,255,.7)}
@@ -238,6 +238,7 @@ const I = {
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7H5a2 2 0 010-4h13v4"/><path d="M3 5v14a2 2 0 002 2h15V7"/><circle cx="16" cy="14" r="1.3"/></svg>',
   cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>',
   key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M15 8l2 2"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
@@ -245,8 +246,8 @@ const I = {
 
 /* ───── state ───── */
 const S = {
-  clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Руководство','Тим','Менеджер','Ретен'],
-  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Ретен','Руководитель'], payMonth:today().slice(0,7), showFired:false,
+  clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Руководство','Тим','Менеджер','Ретен','Техник'],
+  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Ретен','Руководитель'], payMonth:today().slice(0,7), showFired:false, exps:[], cats:[], expSection:'Расходка', expMonth:today().slice(0,7),
   tab:'home', period:'month',
   cFilter:'Все', cQuery:'',
   hType:'Все', hMgr:'Все', hQuery:'',
@@ -264,7 +265,7 @@ async function api(action, payload={}) {
   return j.data;
 }
 function apply(d){
-  Object.assign(S, {clients:d.clients||[], ops:d.ops||[], staff:d.staff||[], pay:d.pay||[], totals:d.totals||[],
+  Object.assign(S, {clients:d.clients||[], ops:d.ops||[], staff:d.staff||[], pay:d.pay||[], totals:d.totals||[], exps:d.exps||[], cats:d.cats||[],
     types:d.types||S.types, statuses:d.statuses||S.statuses, me:d.me||null, users:d.users||[], owners:d.owners||[],
     roles:d.roles||S.roles, staffRoles:d.staffRoles||S.staffRoles});
   S.managers = S.staff.filter(x=>x.active&&x.role==='Менеджер').map(x=>x.name);
@@ -276,7 +277,8 @@ const isBoss = () => myRole()==='Руководство';
 const showMoney = () => myRole()!=='Тим';
 function tabsFor(){
   const r=myRole();
-  if(r==='Руководство') return [['home','Сводка','home'],['clients','Клиенты','users'],['add','',''],['history','История','list'],['pay','Зарплата','cash'],['team','Команда','team']];
+  if(r==='Руководство') return [['home','Сводка','home'],['clients','Клиенты','users'],['history','История','list'],['add','',''],['pay','Зарплата','cash'],['exp','Расходы','wallet'],['team','Команда','team']];
+  if(r==='Техник') return [['tech','Расходка','wallet']];
   if(r==='Тим') return [['clients','Клиенты','users'],['history','История','list'],['team','Команда','team']];
   if(r==='Ретен') return [['ret','Ретен','home']];
   return [['none','','']];
@@ -296,12 +298,17 @@ function demoApi(action, p){
     for(let i=1;i<=28;i+=3){ s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth()-1,i)),cid,i%2?'Депозит':'Ретен',250+(s*53)%3000,'демо'); }
     const st=(name,role,rate,team='')=>({name,active:true,role,rate,team});
     DB={clients:cl,ops,
-      staff:[{...st('Шеф','Руководитель',5000),tg:'@demo_boss',phone:'+380000000000',start:'2025-01-10'},st('Ретен Рома','Ретен',3000),st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
+      staff:[{...st('Шеф','Руководитель',0),tg:'@demo_boss',phone:'+380000000000',start:'2025-01-10'},st('Ретен Рома','Ретен',3000),st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
         st('Алекс','Менеджер',700,'Тим Север'),st('Ник','Менеджер',700,'Тим Север'),st('Макс','Менеджер',700,'Тим Север'),st('Марк','Менеджер',700,'Тим Север'),
         st('Рита','Менеджер',700,'Тим Юг'),st('Влад','Менеджер',700,'Тим Юг'),st('Лана','Менеджер',700,'Тим Юг'),st('Дана','Менеджер',700,'Тим Юг'),
         {...st('Олег','Менеджер',700),start:today().slice(0,8)+'21'},st('Тимур','Менеджер',700),st('Вика','Менеджер',700),st('Техник Ваня','Техник',1000)],
       pay:[{month:today().slice(0,7),name:'Алекс',advance:100,absent:0,bonus:0,manual:null,paid:null,paidDate:'',note:''},
            {month:today().slice(0,7),name:'Техник Ваня',advance:0,absent:2,bonus:50,manual:null,paid:null,paidDate:'',note:'бонус за выходные'}],
+      cats:[{name:'Вода',section:'Расходка',amount:15,active:true},{name:'Канцелярия',section:'Расходка',amount:null,active:true},{name:'Интернет',section:'Расходка',amount:40,active:true},{name:'Охрана офиса',section:'Охрана',amount:500,active:true}],
+      exps:[{id:1,date:today(),section:'Расходка',cat:'Вода',amount:15,cur:'USD',comment:'',person:'',by:'Техник Ваня',byId:'1000000001'},
+            {id:2,date:yesterday(),section:'Расходка',cat:'Канцелярия',amount:850,cur:'UAH',comment:'бумага, ручки',person:'',by:'Техник Ваня',byId:'1000000001',req:{kind:'Изменить',amount:580,reason:'ошибся, было 580 грн'}},
+            {id:3,date:today().slice(0,8)+'01',section:'Охрана',cat:'Охрана офиса',amount:500,cur:'USD',comment:'декабрь',person:'',by:'Демо-владелец',byId:'1000000001'},
+            {id:4,date:today().slice(0,8)+'05',section:'Изъятие',cat:'Взяли из кассы',amount:2000,cur:'USD',comment:'',person:'Шеф',by:'Демо-владелец',byId:'1000000001'}],
       users:[{id:'5550001111',name:'Новый Сотрудник',username:'@new_user',role:'Менеджер',status:'Ожидает',date:today()},{id:'5550002222',name:'Алекс',username:'@alex',role:'Тим',status:'Активен',date:yesterday()},{id:'5550003333',name:'Марк',username:'',role:'Ретен',status:'Активен',date:yesterday()}]};
   }
   const out=()=>JSON.parse(JSON.stringify({...DB,owners:['1000000001'],me:{id:'1000000001',name:'Демо-владелец',role:'Руководство',admin:true,owner:true}}));
@@ -315,6 +322,12 @@ function demoApi(action, p){
     if(action==='updateStaff'){ const x=DB.staff.find(y=>y.name===p.name); const nn=(p.newName||'').trim();
       if(nn&&nn!==p.name){ if(DB.staff.some(y=>y.name===nn)) return rej(new Error('Такое имя уже есть')); DB.clients.forEach(c=>{if(c.manager===p.name)c.manager=nn}); DB.ops.forEach(o=>{if(o.manager===p.name)o.manager=nn}); DB.pay.forEach(q=>{if(q.name===p.name)q.name=nn}); DB.staff.forEach(y=>{if(y.team===p.name)y.team=nn}); x.name=nn; }
       Object.assign(x,{role:p.role,rate:+p.rate||x.rate,team:p.role==='Менеджер'?p.team:'',active:p.active,tg:p.tg,phone:p.phone,address:p.address,start:p.start,end:p.end,note:p.note}); }
+    if(action==='addExp'){ DB.exps.push({id:Math.max(0,...DB.exps.map(x=>x.id))+1,date:p.date,section:p.section,cat:p.cat,amount:+String(p.amount).replace(',','.'),cur:p.cur,comment:p.comment||'',person:p.person||'',by:'Вы',byId:'1000000001'}); }
+    if(action==='deleteExp'){ DB.exps=DB.exps.filter(x=>x.id!==p.id); }
+    if(action==='updateExp'){ const x=DB.exps.find(y=>y.id===p.id); if(p.amount!==undefined) x.amount=+String(p.amount).replace(',','.'); if(p.comment!==undefined) x.comment=p.comment; }
+    if(action==='requestExp'){ const x=DB.exps.find(y=>y.id===p.id); x.req={kind:p.kind,amount:p.kind==='Удалить'?null:+p.amount,reason:p.reason}; }
+    if(action==='resolveExp'){ const x=DB.exps.find(y=>y.id===p.id); if(p.approve){ if(x.req.kind==='Удалить') DB.exps=DB.exps.filter(y=>y.id!==p.id); else x.amount=x.req.amount; } x.req=null; }
+    if(action==='saveCat'){ const c=p.orig?DB.cats.find(x=>x.name===p.orig):null; const v={name:p.name,section:p.section,amount:p.amount===''?null:+p.amount,active:p.active!==false}; if(c) Object.assign(c,v); else DB.cats.push(v); }
     if(action==='savePay'){ let q=DB.pay.find(y=>y.month===p.month&&y.name===p.name); if(!q){q={month:p.month,name:p.name,advance:0,absent:0,bonus:0,manual:null,paid:null,paidDate:'',note:''};DB.pay.push(q);}
       const n=v=>v===''||v==null?null:+String(v).replace(',','.');
       ['advance','absent','bonus'].forEach(k=>{ if(p[k]!==undefined) q[k]=n(p[k])||0; }); if(p.manual!==undefined) q.manual=n(p.manual);
@@ -377,7 +390,7 @@ function sheetAccess(){
     <div class="gap"></div><input id="uname" placeholder="Имя (необязательно)">
     <div class="gap"></div><div class="seg4" id="urole">${S.roles.map(r=>`<button data-st="${esc(r)}" class="${r==='Менеджер'?'on':''}">${esc(r)}</button>`).join('')}</div>
     <div class="gap"></div><button class="btn btn-violet" data-act="addUserById">+ Добавить</button>
-    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Руководство</b> — видит и меняет всё, одобряет людей.<br><b>Тим</b> — клиенты, история и команды, без сумм.<br><b>Ретен</b> — только общие суммы депозитов и ретена и состав команд.<br><b>Менеджер</b> — пока ничего не видит.<br>Все, кроме руководства, только смотрят.</div>`);
+    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Руководство</b> — видит и меняет всё, одобряет людей.<br><b>Тим</b> — клиенты, история и команды, без сумм.<br><b>Ретен</b> — только общие суммы депозитов и ретена и состав команд.<br><b>Техник</b> — только расходка: вносит траты; исправить или удалить — только через запрос руководству.<br><b>Менеджер</b> — пока ничего не видит.<br>Все, кроме руководства, только смотрят.</div>`);
 }
 function sheetUser(id){
   const u=S.users.find(x=>x.id===id); if(!u) return;
@@ -434,6 +447,8 @@ function vHome(){
     ${mg.length?mg.map((m,i)=>`<div class="row"><span class="rank ${i===0?'top':''}">${i+1}</span><div class="grow"><div class="t1">${esc(m.name)}</div>
       <div class="mbar" style="width:${m.t/topMax*100}%"><span class="d" style="width:${m.d/m.t*100}%"></span><span class="r" style="width:${m.r/m.t*100}%"></span></div></div>
       <div class="amt">${fmt(m.t)}<small>${m.cl} кл.</small></div></div>`).join(''):'<div class="empty">За период операций нет</div>'}</div>
+  ${(()=>{ const [a,b]=range(S.period), L=S.exps.filter(x=>x.date>=a&&x.date<=b); if(!S.exps.length) return '';
+     return `<div class="card"><h3>Расходы <button data-tab="exp">Все →</button></h3>${Object.keys(SECL).map(k=>`<div class="row"><div class="grow t1">${SECL[k]}</div><div class="amt">${fmtCur(sumCur(L.filter(x=>x.section===k)))}</div></div>`).join('')}</div>`; })()}
   <div class="card"><h3>Последние операции <button data-tab="history">Все →</button></h3>
     ${recent.length?recent.map(o=>opRow(o,true)).join(''):'<div class="empty">Пока пусто — нажмите «+»</div>'}</div>`;
 }
@@ -558,7 +573,7 @@ function monthsList(){
   const ms=new Set([today().slice(0,7)]); S.ops.forEach(o=>ms.add(o.date.slice(0,7))); S.pay.forEach(p=>ms.add(p.month));
   return [...ms].sort().reverse().slice(0,8);
 }
-function calcOne(st, ops, p){
+function calcOne(st, ops, p, month){
   const L=[]; let base=st.rate, info='';
   if(st.role==='Менеджер'){
     const my=ops.filter(o=>o.manager===st.name);
@@ -583,6 +598,12 @@ function calcOne(st, ops, p){
     const tot=ops.reduce((a,o)=>a+o.amount,0);
     L.push({k:`Оборот ${fmt(tot)}`, s:`${CFG.HEAD_PCT}% от всех депозитов и ретена`, v:tot*CFG.HEAD_PCT/100});
     info=`оборот ${fmt(tot)}`;
+  } else if(st.role==='Руководитель'){
+    if(base) L.push({k:'Ставка', v:base});
+    const taken=S.exps.filter(x=>x.section==='Изъятие'&&x.person===st.name&&x.date.slice(0,7)===month).sort((a,b)=>a.date.localeCompare(b.date));
+    taken.forEach(x=>L.push({k:`Взял из кассы ${fmt(x.amount)} ${curSym(x.cur)}`, s:dHuman(x.date)+(x.comment?' · '+x.comment:'')+(x.cur!=='USD'?' · в гривнах, в сумму не входит':base?' · в счёт ставки':''), v:(x.cur==='USD'&&!base)?x.amount:0}));
+    const tk=taken.filter(x=>x.cur==='USD').reduce((a,x)=>a+x.amount,0);
+    info=`взял из кассы ${fmt(tk)}$`; var takenUSD=tk;
   } else { L.push({k:'Ставка', v:base}); info=st.role; }
   const earn=L.reduce((a,x)=>a+x.v,0);
   const adv=+p.advance||0, days=+p.absent||0, bonus=+p.bonus||0;
@@ -591,14 +612,16 @@ function calcOne(st, ops, p){
   if(bonus) L.push({k:bonus>0?'Бонус':'Штраф', v:bonus});
   const calc=L.reduce((a,x)=>a+x.v,0);
   const manual=p.manual==null||p.manual===''?null:+p.manual;
-  return {st, lines:L, earn, calc, manual, final: manual!=null?manual:calc, paid:p.paid==null||p.paid===''?null:+p.paid, paidDate:p.paidDate||'', p, info};
+  let paid=p.paid==null||p.paid===''?null:+p.paid;
+  if(st.role==='Руководитель'&&paid==null&&takenUSD) paid=takenUSD;
+  return {st, lines:L, earn, calc, manual, final: manual!=null?manual:calc, paid, paidDate:p.paidDate||'', p, info};
 }
 function calcPay(month){
   const ops=S.ops.filter(o=>o.date.slice(0,7)===month);
   const payBy={}; S.pay.filter(p=>p.month===month).forEach(p=>payBy[p.name]=p);
   const names=[]; const add=n=>{ if(n&&!names.includes(n)) names.push(n); };
   S.staff.filter(x=>(x.active||(x.end&&x.end.slice(0,7)>=month))&&(!x.start||x.start.slice(0,7)<=month)).forEach(x=>add(x.name)); ops.forEach(o=>add(o.manager)); Object.keys(payBy).forEach(add);
-  return names.map(n=>{ const st=S.staff.find(x=>x.name===n)||{name:n,role:'Менеджер',rate:700,team:'',active:false,ghost:true}; return calcOne(st, ops, payBy[n]||{}); });
+  return names.map(n=>{ const st=S.staff.find(x=>x.name===n)||{name:n,role:'Менеджер',rate:700,team:'',active:false,ghost:true}; return calcOne(st, ops, payBy[n]||{}, month); });
 }
 function vPay(){
   const M=S.payMonth, rows=calcPay(M), by={}; rows.forEach(r=>by[r.st.name]=r);
@@ -652,6 +675,88 @@ function sheetPay(name){
       :`<div class="bigamt"><input id="pp" inputmode="decimal" value="${Math.round(r.final*100)/100}"><span>USD</span></div><div class="gap"></div><button class="btn btn-violet" data-act="markPaid" data-name="${esc(name)}">Отметить выплату</button>`}`);
 }
 
+/* ───── расходы ───── */
+const SECL = {'Расходка':'Расходка','Охрана':'Охрана','Изъятие':'Взяли из кассы'};
+const curSym = c => c==='UAH'?'₴':'$';
+function sumCur(list){ const m={}; list.forEach(x=>m[x.cur]=(m[x.cur]||0)+x.amount); return m; }
+const fmtCur = m => { const e=Object.entries(m).filter(([,v])=>v); return e.length?e.map(([c,v])=>fmt(v)+' '+curSym(c)).join(' · '):'0'; };
+function vExp(){
+  const boss=isBoss(), sec=boss?S.expSection:'Расходка', M=S.expMonth;
+  const ms=new Set([today().slice(0,7)]); S.exps.forEach(x=>ms.add(x.date.slice(0,7)));
+  const months=[...ms].sort().reverse().slice(0,8);
+  const list=S.exps.filter(x=>x.section===sec&&x.date.slice(0,7)===M).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const tot=sumCur(list), groups={}; list.forEach(x=>(groups[x.date]=groups[x.date]||[]).push(x));
+  const rows=Object.entries(groups).map(([d,arr])=>`<div class="day"><span>${dHuman(d)}</span><b>${fmtCur(sumCur(arr))}</b></div><div class="list">${arr.map(x=>`<div class="row" data-exp="${x.id}"><div class="av ${x.cur==='UAH'?'d':'r'}">${curSym(x.cur)}</div>
+      <div class="grow"><div class="t1">${esc(x.cat)}${x.req?' <span class="st st-topup">запрос</span>':''}</div><div class="t2">${[x.person,x.comment,x.by].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div class="amt">${fmt(x.amount)}<small>${x.cur}</small></div></div>`).join('')}</div>`).join('');
+  return `${header(boss?'Расходы':'Расходка', boss?'Расходка, охрана, взятое из кассы':'Траты техников')}
+    ${boss?`<div class="chips">${Object.keys(SECL).map(k=>`<button class="chip ${S.expSection===k?'on':''}" data-esec="${k}">${SECL[k]}</button>`).join('')}</div>`:''}
+    <div class="chips">${months.map(m=>`<button class="chip ${M===m?'on':''}" data-emonth="${m}">${mLabel(m)}</button>`).join('')}</div>
+    <div class="hero fade"><div class="hero-label">${SECL[sec]} · ${mLabel(M)}</div>
+      <div class="hero-num" style="font-size:30px">${fmtCur(tot)}</div><div class="sub">Записей: ${list.length}</div></div>
+    ${boss?(()=>{ const R=S.exps.filter(x=>x.req); return R.length?`<div class="lbl">Запросы на изменение (${R.length})</div><div class="list">${R.map(x=>`<div class="row" data-exp="${x.id}"><div class="av d">?</div><div class="grow"><div class="t1">${esc(x.cat)} · ${fmt(x.amount)} ${curSym(x.cur)}</div><div class="t2">${x.req.kind==='Удалить'?'удалить':'изменить на '+fmt(x.req.amount)} · ${esc(x.by)} · ${esc(x.req.reason)}</div></div><span class="st st-topup">решить ›</span></div>`).join('')}</div><div class="gap"></div>`:''; })():''}
+    <button class="btn btn-acid" data-act="newExp">+ ${sec==='Изъятие'?'Взяли из кассы':sec==='Охрана'?'Оплата охраны':'Добавить трату'}</button>
+    ${rows||'<div class="gap"></div><div class="list"><div class="empty">За этот месяц записей нет</div></div>'}
+    ${boss&&sec!=='Изъятие'?'<div class="gap"></div><button class="btn btn-violet" data-act="cats">Список статей</button>':''}`;
+}
+function sheetExpAdd(){
+  const sec=isBoss()?S.expSection:'Расходка';
+  const cats=sec==='Изъятие'?[]:S.cats.filter(c=>c.section===sec&&c.active);
+  const heads=S.staff.filter(x=>x.role==='Руководитель'&&x.active).map(x=>x.name);
+  openSheet(`<h2>${SECL[sec]}</h2><div class="t2">Новая запись</div>
+    ${sec==='Изъятие'?`<div class="lbl">Кто взял</div>${heads.length?`<select id="ep">${heads.map(h=>`<option>${esc(h)}</option>`).join('')}</select>`:`<div class="hint">Нет сотрудников с должностью «Руководитель». Добавьте в «Команде» — тогда взятое попадёт в его зарплату.</div><input id="ep" placeholder="Кто взял">`}`
+      :`<div class="lbl">На что</div><select id="ec">${cats.map(c=>`<option value="${esc(c.name)}" data-a="${c.amount??''}">${esc(c.name)}${c.amount?' · '+fmt(c.amount):''}</option>`).join('')}<option value="__other">Другое…</option></select>
+      <input id="eco" placeholder="На что потратили" style="display:${cats.length?'none':'block'};margin-top:8px">`}
+    <div class="lbl">Сумма</div><div class="bigamt"><input id="ea" inputmode="decimal" placeholder="0" value="${cats[0]?.amount??''}"><span>сумма</span></div>
+    <div class="gap"></div><div class="seg4" id="ecur"><button data-st="USD" class="on">$ Доллары</button><button data-st="UAH">₴ Гривны</button></div>
+    <div class="lbl">Дата</div><input type="date" id="ed" value="${today()}">
+    <div class="lbl">Комментарий</div><textarea id="ecm" placeholder="Необязательно"></textarea>
+    <div class="gap"></div><button class="btn btn-acid" data-act="saveExp" data-sec="${sec}">Сохранить</button>`);
+  const sel=document.getElementById('ec');
+  if(sel) sel.onchange=()=>{ const o=sel.selectedOptions[0]; document.getElementById('eco').style.display=sel.value==='__other'?'block':'none'; if(o&&o.dataset.a) document.getElementById('ea').value=o.dataset.a; };
+}
+function sheetExp(id){
+  const x=S.exps.find(y=>y.id===id); if(!x) return;
+  const boss=isBoss(), mine=S.me&&String(x.byId)===String(S.me.id);
+  const info=`<div class="list" style="margin-top:14px">
+      <div class="row"><div class="grow t2">${x.section==='Изъятие'?'Кто взял':'Статья'}</div><div class="t1">${esc(x.section==='Изъятие'?x.person:x.cat)}</div></div>
+      ${x.comment?`<div class="row"><div class="grow t2">Комментарий</div><div class="t1" style="white-space:normal;text-align:right">${esc(x.comment)}</div></div>`:''}
+      <div class="row"><div class="grow t2">Внёс</div><div class="t1">${esc(x.by||'—')}</div></div></div>`;
+  const reqCard=x.req?`<div class="lbl">Запрос от ${esc(x.by)}</div><div class="hint" style="margin-top:0"><b>${x.req.kind==='Удалить'?'Удалить запись':'Изменить сумму: '+fmt(x.amount)+' → '+fmt(x.req.amount)+' '+curSym(x.cur)}</b><br>Причина: ${esc(x.req.reason)}</div>`:'';
+  let actions='';
+  if(boss){
+    actions = x.req
+      ? `<div class="gap"></div><div class="ubtns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="no" style="padding:14px;border-radius:14px;font-weight:800" data-act="resolveExp" data-id="${x.id}" data-ok="0">Отклонить</button><button class="ok" style="padding:14px;border-radius:14px;font-weight:800" data-act="resolveExp" data-id="${x.id}" data-ok="1">Одобрить</button></div>`
+      : `<div class="lbl">Исправить</div><div class="bigamt"><input id="xa" inputmode="decimal" value="${x.amount}"><span>${curSym(x.cur)}</span></div>
+         <div class="gap"></div><textarea id="xc" placeholder="Комментарий">${esc(x.comment)}</textarea>
+         <div class="gap"></div><button class="btn btn-acid" data-act="updExp" data-id="${x.id}">Сохранить</button>
+         <div class="gap"></div><button class="btn btn-red" data-act="delExp" data-id="${x.id}">Удалить запись</button>`;
+  } else if(mine){
+    actions = x.req
+      ? `<div class="hint">Запрос отправлен. Ждёт решения руководства — бот пришлёт ответ.</div>`
+      : `<div class="hint">Внесённую сумму нельзя изменить или удалить самому. Можно отправить запрос руководству.</div>
+         <div class="lbl">Запрос</div><div class="seg4" id="rk"><button data-st="Изменить" class="on">Изменить сумму</button><button data-st="Удалить">Удалить</button></div>
+         <div class="gap"></div><input id="ra" inputmode="decimal" placeholder="Новая сумма">
+         <div class="gap"></div><input id="rr" placeholder="Причина (обязательно)">
+         <div class="gap"></div><button class="btn btn-violet" data-act="reqExp" data-id="${x.id}">Отправить запрос</button>`;
+  }
+  openSheet(`<h2>${fmt(x.amount)} ${curSym(x.cur)}</h2><div class="t2">${SECL[x.section]} · ${dHuman(x.date)}</div>${info}${reqCard}${actions}`);
+}
+function sheetCats(edit){
+  const c=edit?S.cats.find(x=>x.name===edit):null;
+  const sec=c?c.section:(S.expSection==='Изъятие'?'Расходка':S.expSection);
+  const list=S.cats.filter(x=>x.section!=='Изъятие');
+  openSheet(`<h2>Список статей</h2><div class="t2">Постоянные расходы для быстрого выбора</div>
+    ${['Расходка','Охрана'].map(sc=>`<div class="lbl">${sc}</div><div class="list">${list.filter(x=>x.section===sc).map(x=>`<div class="row" data-cat="${esc(x.name)}"><div class="grow"><div class="t1">${esc(x.name)}${x.active?'':' <span class="st st-cut">скрыта</span>'}</div><div class="t2">${x.amount?'по умолчанию '+fmt(x.amount):'сумма каждый раз своя'}</div></div><span class="t2">›</span></div>`).join('')||'<div class="empty">Пусто</div>'}</div>`).join('')}
+    <div class="lbl">${c?'Изменить статью':'Новая статья'}</div>
+    <input id="cn" value="${esc(c?c.name:'')}" placeholder="Например: Вода, Интернет, Уборка">
+    <div class="gap"></div><div class="seg4" id="csec">${['Расходка','Охрана'].map(sc=>`<button data-st="${sc}" class="${sec===sc?'on':''}">${sc}</button>`).join('')}</div>
+    <div class="gap"></div><input id="cam" inputmode="decimal" value="${c&&c.amount?c.amount:''}" placeholder="Сумма по умолчанию (необязательно)">
+    ${c?`<div class="gap"></div><div class="seg4" id="cact"><button data-st="1" class="${c.active?'on':''}">Показывать</button><button data-st="0" class="${c.active?'':'on'}">Скрыть</button></div>`:''}
+    <div class="gap"></div><button class="btn btn-acid" data-act="saveCat" data-orig="${esc(c?c.name:'')}">${c?'Сохранить':'Добавить статью'}</button>
+    ${c?'<div class="gap"></div><button class="btn btn-ghost" data-act="cats">← Новая статья</button>':''}`);
+}
+
 /* ───── роль «Ретен» и «Менеджер» ───── */
 function vRet(){
   const [a,b]=range(S.period); let d=0,r=0;
@@ -674,7 +779,7 @@ function vNone(){
 
 function render(){
   renderTabs();
-  $app.innerHTML = ({home:vHome,clients:vClients,add:vAdd,history:vHistory,team:vTeam,pay:vPay,ret:vRet,none:vNone})[S.tab]();
+  $app.innerHTML = ({home:vHome,clients:vClients,add:vAdd,history:vHistory,team:vTeam,pay:vPay,ret:vRet,none:vNone,exp:vExp,tech:vExp})[S.tab]();
 }
 
 /* ───── sheet ───── */
@@ -737,7 +842,7 @@ async function run(action,payload,okMsg){
 
 /* ───── events ───── */
 document.addEventListener('click', async e=>{
-  const el=e.target.closest('[data-tab],[data-period],[data-cf],[data-ht],[data-ftype],[data-fdate],[data-pick],[data-client],[data-client-open],[data-op],[data-st],[data-month],[data-pay],[data-staff],[data-act]');
+  const el=e.target.closest('[data-tab],[data-period],[data-cf],[data-ht],[data-ftype],[data-fdate],[data-pick],[data-client],[data-client-open],[data-op],[data-st],[data-month],[data-pay],[data-staff],[data-esec],[data-emonth],[data-exp],[data-cat],[data-act]');
   if(!el) return;
   const d=el.dataset;
   if(d.tab){ closeSheet(); if(d.tab==='add' && S.tab!=='add') S.form=newForm(); return setTab(d.tab); }
@@ -751,6 +856,10 @@ document.addEventListener('click', async e=>{
   if(d.client) return sheetClient(+d.client);
   if(d.op) return sheetOp(+d.op);
   if(d.month){ S.payMonth=d.month; haptic(); return render(); }
+  if(d.esec){ S.expSection=d.esec; haptic(); return render(); }
+  if(d.emonth){ S.expMonth=d.emonth; haptic(); return render(); }
+  if(d.exp) return sheetExp(+d.exp);
+  if(d.cat) return sheetCats(d.cat);
   if(d.pay) return sheetPay(d.pay);
   if(d.staff) return sheetStaff(d.staff);
   if(d.st){ el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el)); haptic(); return; }
@@ -796,6 +905,33 @@ document.addEventListener('click', async e=>{
       el.disabled=true;
       const ok=await run('addUser',{id,name:document.getElementById('uname').value.trim(),role:document.querySelector('#urole .on')?.dataset.st},'Пользователь добавлен');
       el.disabled=false; if(ok){ render(); sheetAccess(); } return;
+    }
+    case 'newExp': return sheetExpAdd();
+    case 'cats': return sheetCats(null);
+    case 'saveExp': {
+      const sec=d.sec, g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; };
+      let cat=sec==='Изъятие'?'Взяли из кассы':g('ec'); if(cat==='__other') cat=g('eco');
+      const amt=g('ea').replace(',','.');
+      if(!(+amt>0)) return toast('Введите сумму',true);
+      if(!cat) return toast('Укажите, на что потратили',true);
+      el.disabled=true;
+      const ok=await run('addExp',{section:sec,cat,amount:amt,cur:document.querySelector('#ecur .on')?.dataset.st||'USD',date:g('ed')||today(),comment:document.getElementById('ecm').value,person:sec==='Изъятие'?g('ep'):''},'Записано');
+      el.disabled=false; if(ok){ S.expMonth=(g('ed')||today()).slice(0,7); closeSheet(); render(); } return;
+    }
+    case 'updExp': { el.disabled=true; const ok=await run('updateExp',{id:+d.id,amount:document.getElementById('xa').value.trim(),comment:document.getElementById('xc').value},'Сохранено'); el.disabled=false; if(ok){ closeSheet(); render(); } return; }
+    case 'reqExp': {
+      const kind=document.querySelector('#rk .on')?.dataset.st, amt=document.getElementById('ra').value.trim(), reason=document.getElementById('rr').value.trim();
+      if(kind==='Изменить' && !(+amt.replace(',','.')>0)) return toast('Укажите новую сумму',true);
+      if(!reason) return toast('Укажите причину',true);
+      el.disabled=true; const ok=await run('requestExp',{id:+d.id,kind,amount:amt,reason},'Запрос отправлен'); el.disabled=false; if(ok){ closeSheet(); render(); } return;
+    }
+    case 'resolveExp': { const yes=d.ok==='1'; if(!(await ask(yes?'Одобрить запрос?':'Отклонить запрос?'))) return; if(await run('resolveExp',{id:+d.id,approve:yes},yes?'Одобрено':'Отклонено')){ closeSheet(); render(); } return; }
+    case 'delExp': if(!(await ask('Удалить запись?'))) return; if(await run('deleteExp',{id:+d.id},'Удалено')){ closeSheet(); render(); } return;
+    case 'saveCat': {
+      const nm=document.getElementById('cn').value.trim(); if(!nm) return toast('Введите название',true);
+      el.disabled=true;
+      const ok=await run('saveCat',{orig:d.orig||'',name:nm,section:document.querySelector('#csec .on')?.dataset.st,amount:document.getElementById('cam').value.trim(),active:document.querySelector('#cact .on')?document.querySelector('#cact .on').dataset.st==='1':true},'Статья сохранена');
+      el.disabled=false; if(ok){ render(); sheetCats(null); } return;
     }
     case 'fillMiss': { const i=document.getElementById('pd'); i.value=String((+i.value||0)+ +d.n); haptic(); return toast('Не забудьте сохранить'); }
     case 'openTg': { const u='https://t.me/'+d.u; try{ tg&&tg.openTelegramLink? tg.openTelegramLink(u) : window.open(u,'_blank'); }catch(e){ window.open(u,'_blank'); } return; }
