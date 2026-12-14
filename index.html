@@ -390,7 +390,7 @@ function sheetAccess(){
     <div class="gap"></div><input id="uname" placeholder="Имя (необязательно)">
     <div class="gap"></div><div class="seg4" id="urole">${S.roles.map(r=>`<button data-st="${esc(r)}" class="${r==='Менеджер'?'on':''}">${esc(r)}</button>`).join('')}</div>
     <div class="gap"></div><button class="btn btn-violet" data-act="addUserById">+ Добавить</button>
-    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Руководство</b> — видит и меняет всё, одобряет людей.<br><b>Тим</b> — клиенты, история и команды, без сумм.<br><b>Ретен</b> — только общие суммы депозитов и ретена и состав команд.<br><b>Техник</b> — только расходка: вносит траты; исправить или удалить — только через запрос руководству.<br><b>Менеджер</b> — пока ничего не видит.<br>Все, кроме руководства, только смотрят.</div>`);
+    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Руководство</b> — видит и меняет всё, одобряет людей.<br><b>Тим</b> — клиенты, история и команды, без сумм.<br><b>Ретен</b> — только общие суммы депозитов и ретена и состав команд.<br><b>Техник</b> — только расходка: вносит траты и добавляет статьи; исправить или удалить трату — только через запрос руководству.<br><b>Менеджер</b> — пока ничего не видит.<br>Все, кроме руководства, только смотрят.</div>`);
 }
 function sheetUser(id){
   const u=S.users.find(x=>x.id===id); if(!u) return;
@@ -697,7 +697,7 @@ function vExp(){
     ${boss?(()=>{ const R=S.exps.filter(x=>x.req); return R.length?`<div class="lbl">Запросы на изменение (${R.length})</div><div class="list">${R.map(x=>`<div class="row" data-exp="${x.id}"><div class="av d">?</div><div class="grow"><div class="t1">${esc(x.cat)} · ${fmt(x.amount)} ${curSym(x.cur)}</div><div class="t2">${x.req.kind==='Удалить'?'удалить':'изменить на '+fmt(x.req.amount)} · ${esc(x.by)} · ${esc(x.req.reason)}</div></div><span class="st st-topup">решить ›</span></div>`).join('')}</div><div class="gap"></div>`:''; })():''}
     <button class="btn btn-acid" data-act="newExp">+ ${sec==='Изъятие'?'Взяли из кассы':sec==='Охрана'?'Оплата охраны':'Добавить трату'}</button>
     ${rows||'<div class="gap"></div><div class="list"><div class="empty">За этот месяц записей нет</div></div>'}
-    ${boss&&sec!=='Изъятие'?'<div class="gap"></div><button class="btn btn-violet" data-act="cats">Список статей</button>':''}`;
+    ${sec!=='Изъятие'?'<div class="gap"></div><button class="btn btn-violet" data-act="cats">Список статей</button>':''}`;
 }
 function sheetExpAdd(){
   const sec=isBoss()?S.expSection:'Расходка';
@@ -706,14 +706,15 @@ function sheetExpAdd(){
   openSheet(`<h2>${SECL[sec]}</h2><div class="t2">Новая запись</div>
     ${sec==='Изъятие'?`<div class="lbl">Кто взял</div>${heads.length?`<select id="ep">${heads.map(h=>`<option>${esc(h)}</option>`).join('')}</select>`:`<div class="hint">Нет сотрудников с должностью «Руководитель». Добавьте в «Команде» — тогда взятое попадёт в его зарплату.</div><input id="ep" placeholder="Кто взял">`}`
       :`<div class="lbl">На что</div><select id="ec">${cats.map(c=>`<option value="${esc(c.name)}" data-a="${c.amount??''}">${esc(c.name)}${c.amount?' · '+fmt(c.amount):''}</option>`).join('')}<option value="__other">Другое…</option></select>
-      <input id="eco" placeholder="На что потратили" style="display:${cats.length?'none':'block'};margin-top:8px">`}
+      <div id="ecow" style="display:${cats.length?'none':'block'};margin-top:8px"><input id="eco" placeholder="На что потратили">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--muted);font-size:13px"><input type="checkbox" id="ecsave" checked style="width:18px;height:18px;accent-color:#c8ff1a">Добавить в список статей</label></div>`}
     <div class="lbl">Сумма</div><div class="bigamt"><input id="ea" inputmode="decimal" placeholder="0" value="${cats[0]?.amount??''}"><span>сумма</span></div>
     <div class="gap"></div><div class="seg4" id="ecur"><button data-st="USD" class="on">$ Доллары</button><button data-st="UAH">₴ Гривны</button></div>
     <div class="lbl">Дата</div><input type="date" id="ed" value="${today()}">
     <div class="lbl">Комментарий</div><textarea id="ecm" placeholder="Необязательно"></textarea>
     <div class="gap"></div><button class="btn btn-acid" data-act="saveExp" data-sec="${sec}">Сохранить</button>`);
   const sel=document.getElementById('ec');
-  if(sel) sel.onchange=()=>{ const o=sel.selectedOptions[0]; document.getElementById('eco').style.display=sel.value==='__other'?'block':'none'; if(o&&o.dataset.a) document.getElementById('ea').value=o.dataset.a; };
+  if(sel) sel.onchange=()=>{ const o=sel.selectedOptions[0]; document.getElementById('ecow').style.display=sel.value==='__other'?'block':'none'; if(o&&o.dataset.a) document.getElementById('ea').value=o.dataset.a; };
 }
 function sheetExp(id){
   const x=S.exps.find(y=>y.id===id); if(!x) return;
@@ -743,6 +744,15 @@ function sheetExp(id){
   openSheet(`<h2>${fmt(x.amount)} ${curSym(x.cur)}</h2><div class="t2">${SECL[x.section]} · ${dHuman(x.date)}</div>${info}${reqCard}${actions}`);
 }
 function sheetCats(edit){
+  if(!isBoss()){
+    const list=S.cats.filter(x=>x.section==='Расходка'&&x.active);
+    openSheet(`<h2>Статьи расходки</h2><div class="t2">Добавлять может руководство и техники, менять — только руководство</div>
+      <div class="lbl">В списке</div><div class="list">${list.map(x=>`<div class="row"><div class="grow"><div class="t1">${esc(x.name)}</div><div class="t2">${x.amount?'по умолчанию '+fmt(x.amount):'сумма каждый раз своя'}</div></div></div>`).join('')||'<div class="empty">Пока пусто</div>'}</div>
+      <div class="lbl">Новая статья</div><input id="cn" placeholder="Например: Вода, Картриджи">
+      <div class="gap"></div><input id="cam" inputmode="decimal" placeholder="Сумма по умолчанию (необязательно)">
+      <div class="gap"></div><button class="btn btn-acid" data-act="saveCat" data-orig="">Добавить статью</button>`);
+    return;
+  }
   const c=edit?S.cats.find(x=>x.name===edit):null;
   const sec=c?c.section:(S.expSection==='Изъятие'?'Расходка':S.expSection);
   const list=S.cats.filter(x=>x.section!=='Изъятие');
@@ -910,12 +920,13 @@ document.addEventListener('click', async e=>{
     case 'cats': return sheetCats(null);
     case 'saveExp': {
       const sec=d.sec, g=id=>{ const e=document.getElementById(id); return e?e.value.trim():''; };
-      let cat=sec==='Изъятие'?'Взяли из кассы':g('ec'); if(cat==='__other') cat=g('eco');
+      let cat=sec==='Изъятие'?'Взяли из кассы':g('ec'), newCat=false; if(cat==='__other'){ cat=g('eco'); newCat=!!document.getElementById('ecsave')?.checked; }
       const amt=g('ea').replace(',','.');
       if(!(+amt>0)) return toast('Введите сумму',true);
       if(!cat) return toast('Укажите, на что потратили',true);
       el.disabled=true;
       const ok=await run('addExp',{section:sec,cat,amount:amt,cur:document.querySelector('#ecur .on')?.dataset.st||'USD',date:g('ed')||today(),comment:document.getElementById('ecm').value,person:sec==='Изъятие'?g('ep'):''},'Записано');
+      if(ok && newCat && !S.cats.some(c=>c.name===cat&&c.section===sec)) await run('saveCat',{name:cat,section:sec});
       el.disabled=false; if(ok){ S.expMonth=(g('ed')||today()).slice(0,7); closeSheet(); render(); } return;
     }
     case 'updExp': { el.disabled=true; const ok=await run('updateExp',{id:+d.id,amount:document.getElementById('xa').value.trim(),comment:document.getElementById('xc').value},'Сохранено'); el.disabled=false; if(ok){ closeSheet(); render(); } return; }
@@ -930,7 +941,7 @@ document.addEventListener('click', async e=>{
     case 'saveCat': {
       const nm=document.getElementById('cn').value.trim(); if(!nm) return toast('Введите название',true);
       el.disabled=true;
-      const ok=await run('saveCat',{orig:d.orig||'',name:nm,section:document.querySelector('#csec .on')?.dataset.st,amount:document.getElementById('cam').value.trim(),active:document.querySelector('#cact .on')?document.querySelector('#cact .on').dataset.st==='1':true},'Статья сохранена');
+      const ok=await run('saveCat',{orig:d.orig||'',name:nm,section:document.querySelector('#csec .on')?.dataset.st||'Расходка',amount:document.getElementById('cam').value.trim(),active:document.querySelector('#cact .on')?document.querySelector('#cact .on').dataset.st==='1':true},'Статья сохранена');
       el.disabled=false; if(ok){ render(); sheetCats(null); } return;
     }
     case 'fillMiss': { const i=document.getElementById('pd'); i.value=String((+i.value||0)+ +d.n); haptic(); return toast('Не забудьте сохранить'); }
