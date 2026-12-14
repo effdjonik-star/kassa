@@ -774,7 +774,9 @@ function calcPay(month){
   const payBy={}; S.pay.filter(p=>p.month===month).forEach(p=>payBy[p.name]=p);
   const names=[]; const add=n=>{ if(n&&!names.includes(n)) names.push(n); };
   S.staff.filter(x=>(x.active||(x.end&&x.end.slice(0,7)>=month))&&(!x.start||x.start.slice(0,7)<=month)).forEach(x=>add(x.name)); ops.forEach(o=>add(o.manager)); Object.keys(payBy).forEach(add);
-  return names.map(n=>{ const st=S.staff.find(x=>x.name===n)||{name:n,role:'Менеджер',rate:700,team:'',active:false,ghost:true}; return calcOne(st, ops, payBy[n]||{}, month); });
+  return names.map(n=>{ const st=S.staff.find(x=>x.name===n)||{name:n,role:'Менеджер',rate:700,team:'',active:false,ghost:true}; return calcOne(st, ops, payBy[n]||{}, month); })
+    // менеджеры без команды, без операций и без записей за месяц — не считаются вовсе
+    .filter(r=>!(r.st.role==='Менеджер' && !r.st.team && !ops.some(o=>o.manager===r.st.name) && !payBy[r.st.name]));
 }
 function vPay(){
   const M=S.payMonth, rows=calcPay(M), by={}; rows.forEach(r=>by[r.st.name]=r);
