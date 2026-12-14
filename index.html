@@ -44,6 +44,16 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .ok{background:var(--acid);color:#090909}
 .no{background:rgba(255,77,109,.12);color:var(--red);border:1px solid rgba(255,77,109,.4)}
 .hint{color:var(--muted);font-size:12.5px;line-height:1.45;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.pl{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+.pl:first-child{border-top:0}
+.pl small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.pl .v{font-family:Unbounded;font-weight:600;font-size:13px;white-space:nowrap}
+.pl .v.neg{color:var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2 label{display:block;color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:0 0 5px 2px}
+.rbtns{display:flex;gap:6px;flex-wrap:wrap}
+.rbtns button{padding:9px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-weight:700;font-size:12.5px}
+.rbtns button:active{background:var(--acid);color:#090909}
 .idbox{font-family:Unbounded;font-size:22px;color:var(--acid);letter-spacing:.04em;margin:10px 0 4px;user-select:all}
 .demo{background:linear-gradient(90deg,rgba(157,92,255,.18),rgba(200,255,26,.08));border:1px dashed var(--violet);color:#d9c6ff;font-size:12px;padding:8px 12px;border-radius:12px;margin-bottom:12px}
 
@@ -149,7 +159,7 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 10px calc(10px + var(--safe));
   background:linear-gradient(180deg,rgba(6,6,8,0),rgba(6,6,8,.92) 30%)}
-.tabs{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+.tabs{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;
   background:rgba(18,18,24,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:6px}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;color:var(--dim);font-size:10.5px;font-weight:700}
 .tab svg{width:21px;height:21px}
@@ -227,13 +237,15 @@ const I = {
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg>',
   key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M17 6l3 3M15 8l2 2"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
 };
 
 /* ───── state ───── */
 const S = {
-  clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Сотрудник','Админ'],
+  clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Руководство','Тим','Менеджер','Ретен'],
+  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Руководитель'], payMonth:today().slice(0,7), showFired:false,
   tab:'home', period:'month',
   cFilter:'Все', cQuery:'',
   hType:'Все', hMgr:'Все', hQuery:'',
@@ -250,7 +262,24 @@ async function api(action, payload={}) {
   if (!j.ok) throw new Error(j.error || 'Ошибка');
   return j.data;
 }
-function apply(d){ Object.assign(S, {clients:d.clients, managers:d.managers, ops:d.ops, types:d.types||S.types, statuses:d.statuses||S.statuses, isAdmin:d.isAdmin!==false, me:d.me||null, users:d.users||[], owners:d.owners||[], roles:d.roles||S.roles}); }
+function apply(d){
+  Object.assign(S, {clients:d.clients||[], ops:d.ops||[], staff:d.staff||[], pay:d.pay||[], totals:d.totals||[],
+    types:d.types||S.types, statuses:d.statuses||S.statuses, me:d.me||null, users:d.users||[], owners:d.owners||[],
+    roles:d.roles||S.roles, staffRoles:d.staffRoles||S.staffRoles});
+  S.managers = S.staff.filter(x=>x.active&&x.role==='Менеджер').map(x=>x.name);
+  S.ops.forEach(o=>{ if(o.manager && !S.managers.includes(o.manager) && !S.staff.some(x=>x.name===o.manager)) S.managers.push(o.manager); });
+  if(!tabsFor().some(t=>t[0]===S.tab)) S.tab = tabsFor()[0][0];
+}
+const myRole = () => S.me ? S.me.role : 'Руководство';
+const isBoss = () => myRole()==='Руководство';
+const showMoney = () => myRole()!=='Тим';
+function tabsFor(){
+  const r=myRole();
+  if(r==='Руководство') return [['home','Сводка','home'],['clients','Клиенты','users'],['add','',''],['history','История','list'],['pay','Зарплата','cash'],['team','Команда','team']];
+  if(r==='Тим') return [['clients','Клиенты','users'],['history','История','list'],['team','Команда','team']];
+  if(r==='Ретен') return [['ret','Ретен','home']];
+  return [['none','','']];
+}
 
 /* ───── demo ───── */
 let DB = null;
@@ -264,18 +293,33 @@ function demoApi(action, p){
     const seed=[11,12,14,5,1,13,4]; let s=7;
     for(let i=2;i<=now.getDate();i++){ if(i%2) continue; s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth(),i)),cid,i%3===0?'Депозит':'Ретен',300+(s*37)%2600,'демо'); }
     for(let i=1;i<=28;i+=3){ s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth()-1,i)),cid,i%2?'Депозит':'Ретен',250+(s*53)%3000,'демо'); }
-    DB={clients:cl,ops,managers:[...new Set(cl.map(c=>c.manager))],
-      users:[{id:'5550001111',name:'Новый Сотрудник',username:'@new_user',role:'Сотрудник',status:'Ожидает',date:today()},{id:'5550002222',name:'Алекс',username:'@alex',role:'Админ',status:'Активен',date:yesterday()},{id:'5550003333',name:'Марк',username:'',role:'Сотрудник',status:'Активен',date:yesterday()}]};
+    const st=(name,role,rate,team='')=>({name,active:true,role,rate,team});
+    DB={clients:cl,ops,
+      staff:[st('Шеф','Руководитель',3000),st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
+        st('Алекс','Менеджер',700,'Тим Север'),st('Ник','Менеджер',700,'Тим Север'),st('Макс','Менеджер',700,'Тим Север'),st('Марк','Менеджер',700,'Тим Север'),
+        st('Рита','Менеджер',700,'Тим Юг'),st('Влад','Менеджер',700,'Тим Юг'),st('Лана','Менеджер',700,'Тим Юг'),st('Дана','Менеджер',700,'Тим Юг'),
+        st('Олег','Менеджер',700),st('Тимур','Менеджер',700),st('Вика','Менеджер',700),st('Техник Ваня','Техник',1000)],
+      pay:[{month:today().slice(0,7),name:'Алекс',advance:100,absent:0,bonus:0,manual:null,paid:null,paidDate:'',note:''},
+           {month:today().slice(0,7),name:'Техник Ваня',advance:0,absent:2,bonus:50,manual:null,paid:null,paidDate:'',note:'бонус за выходные'}],
+      users:[{id:'5550001111',name:'Новый Сотрудник',username:'@new_user',role:'Менеджер',status:'Ожидает',date:today()},{id:'5550002222',name:'Алекс',username:'@alex',role:'Тим',status:'Активен',date:yesterday()},{id:'5550003333',name:'Марк',username:'',role:'Ретен',status:'Активен',date:yesterday()}]};
   }
-  const out=()=>JSON.parse(JSON.stringify({...DB,isAdmin:true,owners:['1000000001'],me:{id:'1000000001',name:'Демо-владелец',role:'Владелец',admin:true}}));
-  return new Promise(res=>setTimeout(()=>{
+  const out=()=>JSON.parse(JSON.stringify({...DB,owners:['1000000001'],me:{id:'1000000001',name:'Демо-владелец',role:'Руководство',admin:true,owner:true}}));
+  return new Promise((res,rej)=>setTimeout(()=>{
     if(action==='addOp'){const c=DB.clients.find(x=>x.id==p.clientId); DB.ops.push({id:Math.max(0,...DB.ops.map(o=>o.id))+1,date:p.date,clientId:c.id,client:c.name,manager:c.manager,type:p.type,amount:+String(p.amount).replace(',','.'),comment:p.comment,by:'Вы'});}
     if(action==='setUser'){const u=DB.users.find(x=>x.id===p.id); if(p.status) u.status=p.status; if(p.role) u.role=p.role;}
     if(action==='addUser'){const u=DB.users.find(x=>x.id===p.id); if(u){u.status='Активен';u.role=p.role;} else DB.users.push({id:p.id,name:p.name||'id'+p.id,username:'',role:p.role,status:'Активен',date:today()});}
     if(action==='removeUser'){DB.users=DB.users.filter(x=>x.id!==p.id);}
     if(action==='deleteOp'){DB.ops=DB.ops.filter(o=>o.id!==p.id);}
-    if(action==='addClient'){DB.clients.push({id:Math.max(...DB.clients.map(c=>c.id))+1,name:p.name,manager:p.manager,status:p.status,note:p.note||''}); if(!DB.managers.includes(p.manager)) DB.managers.push(p.manager);}
-    if(action==='updateClient'){const c=DB.clients.find(x=>x.id===p.id); Object.assign(c,Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'))); if(p.manager&&!DB.managers.includes(p.manager)) DB.managers.push(p.manager);}
+    if(action==='addStaff'){ if(DB.staff.some(x=>x.name===p.name)) return rej(new Error('Такое имя уже есть')); DB.staff.push({name:p.name,active:true,role:p.role,rate:+p.rate||700,team:p.role==='Менеджер'?p.team:''}); }
+    if(action==='updateStaff'){ const x=DB.staff.find(y=>y.name===p.name); const nn=(p.newName||'').trim();
+      if(nn&&nn!==p.name){ if(DB.staff.some(y=>y.name===nn)) return rej(new Error('Такое имя уже есть')); DB.clients.forEach(c=>{if(c.manager===p.name)c.manager=nn}); DB.ops.forEach(o=>{if(o.manager===p.name)o.manager=nn}); DB.pay.forEach(q=>{if(q.name===p.name)q.name=nn}); DB.staff.forEach(y=>{if(y.team===p.name)y.team=nn}); x.name=nn; }
+      Object.assign(x,{role:p.role,rate:+p.rate||x.rate,team:p.role==='Менеджер'?p.team:'',active:p.active}); }
+    if(action==='savePay'){ let q=DB.pay.find(y=>y.month===p.month&&y.name===p.name); if(!q){q={month:p.month,name:p.name,advance:0,absent:0,bonus:0,manual:null,paid:null,paidDate:'',note:''};DB.pay.push(q);}
+      const n=v=>v===''||v==null?null:+String(v).replace(',','.');
+      ['advance','absent','bonus'].forEach(k=>{ if(p[k]!==undefined) q[k]=n(p[k])||0; }); if(p.manual!==undefined) q.manual=n(p.manual);
+      if(p.paid!==undefined){ q.paid=n(p.paid); q.paidDate=q.paid==null?'':today(); } if(p.note!==undefined) q.note=p.note; }
+    if(action==='addClient'){DB.clients.push({id:Math.max(...DB.clients.map(c=>c.id))+1,name:p.name,manager:p.manager,status:p.status,note:p.note||''}); if(!DB.staff.some(x=>x.name===p.manager)) DB.staff.push({name:p.manager,active:true,role:'Менеджер',rate:700,team:''});}
+    if(action==='updateClient'){const c=DB.clients.find(x=>x.id===p.id); Object.assign(c,Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'))); }
     res(out());
   },250));
 }
@@ -304,10 +348,11 @@ function clientTotals(){ const m={}; S.ops.forEach(o=>{ const x=m[o.clientId]=m[
 const $app = document.getElementById('app');
 function setTab(t){ S.tab=t; haptic(); render(); window.scrollTo(0,0); }
 function renderTabs(){
-  const t=(id,label,icon)=>`<button class="tab ${S.tab===id?'on':''}" data-tab="${id}">${I[icon]}${label}</button>`;
-  document.getElementById('tabbar').innerHTML = `<div class="tabs">${t('home','Сводка','home')}${t('clients','Клиенты','users')}
-    <button class="plus ${S.tab==='add'?'on':''}" data-tab="add" aria-label="Добавить операцию">${I.plus}</button>
-    ${t('history','История','list')}${t('team','Команда','team')}</div>`;
+  const tabs=tabsFor(), bar=document.getElementById('tabbar');
+  if(tabs.length<2){ bar.innerHTML=''; return; }
+  bar.innerHTML=`<div class="tabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([id,label,icon])=> id==='add'
+    ? `<button class="plus ${S.tab==='add'?'on':''}" data-tab="add" aria-label="Добавить операцию">${I.plus}</button>`
+    : `<button class="tab ${S.tab===id?'on':''}" data-tab="${id}">${I[icon]}${label}</button>`).join('')}</div>`;
 }
 function header(title, sub){
   return `${DEMO?'<div class="demo">Демо-режим: открыто не из Telegram, изменения не сохраняются в таблицу</div>':''}
@@ -322,16 +367,16 @@ function sheetAccess(){
   openSheet(`<h2>Доступ</h2><div class="t2">Кто может открывать Кассу</div>
     ${pend.length?`<div class="lbl">Заявки (${pend.length})</div><div class="list">${pend.map(u=>urow(u,`<div class="ubtns"><button class="no" data-act="deny" data-id="${esc(u.id)}">✕</button><button class="ok" data-act="approve" data-id="${esc(u.id)}">Одобрить</button></div>`)).join('')}</div>`:''}
     <div class="lbl">Есть доступ</div><div class="list">
-      ${S.owners.map(id=>`<div class="row"><div class="av r">★</div><div class="grow"><div class="t1">${S.me&&S.me.id===id?esc(S.me.name)+' (вы)':'Владелец'}</div><div class="t2">ID ${esc(id)}</div></div><span class="st st-work">Владелец</span></div>`).join('')}
-      ${act.map(u=>urow(u,`<button class="st ${u.role==='Админ'?'st-topup':'st-empty'}" data-act="userOpen" data-id="${esc(u.id)}">${esc(u.role)} ›</button>`)).join('')}
+      ${S.owners.map(id=>`<div class="row"><div class="av r">★</div><div class="grow"><div class="t1">${S.me&&S.me.id===id?esc(S.me.name)+' (вы)':'Владелец'}</div><div class="t2">ID ${esc(id)}</div></div><span class="st st-work">Руководство</span></div>`).join('')}
+      ${act.map(u=>urow(u,`<button class="st ${u.role==='Руководство'?'st-topup':'st-empty'}" data-act="userOpen" data-id="${esc(u.id)}">${esc(u.role)} ›</button>`)).join('')}
     </div>
     ${den.length?`<div class="lbl">Отклонённые</div><div class="list">${den.map(u=>urow(u,`<button class="st st-empty" data-act="approve" data-id="${esc(u.id)}">Открыть доступ</button>`)).join('')}</div>`:''}
     <div class="lbl">Добавить вручную</div>
     <input id="uid" inputmode="numeric" placeholder="Telegram ID (только цифры)">
     <div class="gap"></div><input id="uname" placeholder="Имя (необязательно)">
-    <div class="gap"></div><div class="seg4" id="urole">${S.roles.map((r,i)=>`<button data-st="${esc(r)}" class="${i===0?'on':''}">${esc(r)}</button>`).join('')}</div>
+    <div class="gap"></div><div class="seg4" id="urole">${S.roles.map(r=>`<button data-st="${esc(r)}" class="${r==='Менеджер'?'on':''}">${esc(r)}</button>`).join('')}</div>
     <div class="gap"></div><button class="btn btn-violet" data-act="addUserById">+ Добавить</button>
-    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Админ</b> может одобрять людей. <b>Сотрудник</b> только работает с операциями и клиентами.</div>`);
+    <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Руководство</b> — видит и меняет всё, одобряет людей.<br><b>Тим</b> — клиенты, история и команды, без сумм.<br><b>Ретен</b> — только общие суммы депозитов и ретена и состав команд.<br><b>Менеджер</b> — пока ничего не видит.<br>Все, кроме руководства, только смотрят.</div>`);
 }
 function sheetUser(id){
   const u=S.users.find(x=>x.id===id); if(!u) return;
@@ -346,7 +391,7 @@ function periodChips(){ return `<div class="chips">${PERIODS.map(([k,l])=>`<butt
 function opRow(o, showDate=false){
   return `<div class="row" data-op="${o.id}"><div class="av ${isD(o.type)?'d':'r'}">${isD(o.type)?'Д':'Р'}</div>
     <div class="grow"><div class="t1">${esc(o.client)}</div><div class="t2">${esc(o.type)} · ${esc(o.manager)}${showDate?' · '+dHuman(o.date):''}${o.comment?' · '+esc(o.comment):''}</div></div>
-    <div class="amt ${isD(o.type)?'d':'r'}">+${fmt(o.amount)}<small>USDT</small></div></div>`;
+    ${showMoney()?`<div class="amt ${isD(o.type)?'d':'r'}">+${fmt(o.amount)}<small>USDT</small></div>`:''}</div>`;
 }
 
 function chart(list){
@@ -398,7 +443,7 @@ function vClients(){
   <div class="search">${I.search}<input id="cq" placeholder="Имя, ID или менеджер" value="${esc(S.cQuery)}"></div>
   <div class="chips">${['Все',...S.statuses].map(s=>`<button class="chip ${S.cFilter===s?'on':''}" data-cf="${esc(s)}">${esc(s)}<b>${counts[s]}</b></button>`).join('')}</div>
   <div id="clist">${clientList()}</div><div class="gap"></div>
-  <button class="btn btn-violet" data-act="newClient">+ Новый клиент</button>`;
+  ${isBoss()?'<button class="btn btn-violet" data-act="newClient">+ Новый клиент</button>':''}`;
 }
 function clientList(){
   const q=S.cQuery.trim().toLowerCase(), tot=clientTotals();
@@ -407,7 +452,7 @@ function clientList(){
   if(!list.length) return '<div class="list"><div class="empty">Никого не нашли</div></div>';
   return `<div class="list fade">${list.map(c=>`<div class="row" data-client="${c.id}"><div class="av">${esc(initials(c.name))}</div>
     <div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2">ID ${c.id} · ${esc(c.manager)}${c.note?' · '+esc(c.note):''}</div></div>
-    <div class="amt">${fmt(tot[c.id]?.t||0)}<small><span class="st ${stCls(c.status)}">${esc(c.status)}</span></small></div></div>`).join('')}</div>`;
+    <div class="amt">${showMoney()?fmt(tot[c.id]?.t||0):''}<small><span class="st ${stCls(c.status)}">${esc(c.status)}</span></small></div></div>`).join('')}</div>`;
 }
 
 function vAdd(){
@@ -449,22 +494,163 @@ function historyList(){
     .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
   if(!list.length) return '<div class="list"><div class="empty">Операций нет</div></div>';
   const groups={}; list.forEach(o=>(groups[o.date]=groups[o.date]||[]).push(o));
-  return Object.entries(groups).map(([d,arr])=>`<div class="day"><span>${dHuman(d)}</span><b>${fmt(arr.reduce((s,o)=>s+o.amount,0))}</b></div><div class="list">${arr.map(o=>opRow(o)).join('')}</div>`).join('');
+  return Object.entries(groups).map(([d,arr])=>`<div class="day"><span>${dHuman(d)}</span>${showMoney()?`<b>${fmt(arr.reduce((s,o)=>s+o.amount,0))}</b>`:''}</div><div class="list">${arr.map(o=>opRow(o)).join('')}</div>`).join('');
 }
 
+/* ───── команды ───── */
+function staffGroups(list){
+  const tims=list.filter(x=>x.role==='Тим'), timNames=tims.map(t=>t.name), G=[];
+  const heads=list.filter(x=>x.role==='Руководитель'); if(heads.length) G.push({t:'Руководство',m:heads});
+  tims.forEach(t=>G.push({t:'Команда '+t.name, lead:t.name, m:[t,...list.filter(x=>x.role==='Менеджер'&&x.team===t.name)]}));
+  const free=list.filter(x=>x.role==='Менеджер'&&!timNames.includes(x.team)); if(free.length) G.push({t:'Без команды',m:free});
+  const tech=list.filter(x=>x.role==='Техник'); if(tech.length) G.push({t:'Техники',m:tech});
+  return G;
+}
 function vTeam(){
-  const list=opsIn(S.period), mg=byManager(list), max=Math.max(1,...mg.map(m=>m.t));
-  const work={}; S.clients.forEach(c=>{ if(c.status==='В работе') work[c.manager]=(work[c.manager]||0)+1; });
-  return `${header('Команда','Рейтинг менеджеров')}${periodChips()}
-  <div class="list fade">${mg.map((m,i)=>`<div class="row"><span class="rank ${i<3&&m.t>0?'top':''}">${i+1}</span><div class="grow"><div class="t1">${esc(m.name)}</div>
-    <div class="t2">Деп ${fmt(m.d)} · Рет ${fmt(m.r)} · в работе ${work[m.name]||0}</div>
-    <div class="mbar" style="width:${Math.max(m.t/max*100,0)}%"><span class="d" style="width:${m.t?m.d/m.t*100:0}%"></span><span class="r" style="width:${m.t?m.r/m.t*100:0}%"></span></div></div>
-    <div class="amt ${m.t?'r':''}">${fmt(m.t)}<small>${m.n} опер.</small></div></div>`).join('')||'<div class="empty">Нет менеджеров</div>'}</div>`;
+  const money=isBoss(), list=S.staff.filter(x=>S.showFired||x.active);
+  const mg={}; if(money) byManager(opsIn(S.period)).forEach(m=>mg[m.name]=m);
+  const fired=S.staff.filter(x=>!x.active).length;
+  const groups=staffGroups(list).map(g=>{
+    const ret=g.lead?g.m.filter(x=>x.role==='Менеджер').reduce((a,x)=>a+(mg[x.name]?.r||0),0):0;
+    return `<div class="day"><span>${esc(g.t)}</span>${money&&g.lead?`<b>ретен ${fmt(ret)}</b>`:''}</div><div class="list">${g.m.map(x=>{
+      const m=mg[x.name]; const isM=x.role==='Менеджер';
+      return `<div class="row" ${money?`data-staff="${esc(x.name)}"`:''}><div class="av ${x.role==='Тим'?'r':x.role==='Руководитель'?'d':''}">${esc(initials(x.name))}</div>
+        <div class="grow"><div class="t1">${esc(x.name)}${x.active?'':' <span class="st st-cut">уволен</span>'}</div>
+        <div class="t2">${esc(x.role)}${money?' · ставка '+fmt(x.rate):''}${money&&isM&&m?` · деп ${fmt(m.d)} · рет ${fmt(m.r)}`:''}</div></div>
+        ${money&&isM?`<div class="amt ${m&&m.t?'r':''}">${fmt(m?m.t:0)}</div>`:''}</div>`;}).join('')||'<div class="empty">Пусто</div>'}</div>`;
+  }).join('');
+  return `${header('Команда',`${S.staff.filter(x=>x.active).length} сотрудников`)}${money?periodChips():''}
+    ${fired?`<div class="chips"><button class="chip ${S.showFired?'on':''}" data-act="toggleFired">Уволенные<b>${fired}</b></button></div>`:''}
+    ${groups||'<div class="list"><div class="empty">Сотрудников пока нет</div></div>'}
+    ${money?'<div class="gap"></div><button class="btn btn-violet" data-act="newStaff">+ Сотрудник</button>':''}`;
+}
+function sheetStaff(name){
+  const x=name?S.staff.find(y=>y.name===name):{name:'',role:'Менеджер',rate:700,team:'',active:true}; if(!x) return;
+  const tims=S.staff.filter(y=>y.role==='Тим'&&y.active).map(y=>y.name);
+  openSheet(`<h2>${name?esc(name):'Новый сотрудник'}</h2>
+    <div class="lbl">Имя</div><input id="sn" value="${esc(x.name)}" placeholder="Уникальное имя или ник">
+    <div class="lbl">Роль</div><div class="seg4" id="sr">${S.staffRoles.map(r=>`<button data-st="${esc(r)}" class="${x.role===r?'on':''}">${esc(r)}</button>`).join('')}</div>
+    <div class="lbl">Ставка, $</div><input id="srate" inputmode="decimal" value="${x.rate}">
+    <div class="lbl">Команда (для менеджера)</div><select id="steam"><option value="">Без команды</option>${tims.map(t=>`<option ${x.team===t?'selected':''} value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
+    ${name?`<div class="lbl">Статус</div><div class="seg4" id="sa"><button data-st="1" class="${x.active?'on':''}">Работает</button><button data-st="0" class="${x.active?'':'on'}">Уволен</button></div>`:''}
+    <div class="gap"></div><button class="btn btn-acid" data-act="${name?'saveStaff':'createStaff'}" data-name="${esc(name||'')}">${name?'Сохранить':'Добавить'}</button>
+    <div class="hint">Имя должно быть уникальным: по нему считаются операции и зарплата. Если переименовать, имя поменяется во всех таблицах.<br><br>Менеджеры с депозитом больше 1500$ автоматически получают ставку 900$ в этом месяце.</div>`);
+}
+
+/* ───── зарплата ───── */
+const CFG = {DAY:30, BIG:1500, BIG_RATE:900, BIG_PCT:10, HEAD_PCT:12};
+const teamPct = sum => sum<20000 ? 1 : sum<60000 ? 2 : 3;
+const mLabel = m => { const [y,mm]=m.split('-'); return MONF[+mm-1]+(y!==String(new Date().getFullYear())?' '+y:''); };
+function monthsList(){
+  const ms=new Set([today().slice(0,7)]); S.ops.forEach(o=>ms.add(o.date.slice(0,7))); S.pay.forEach(p=>ms.add(p.month));
+  return [...ms].sort().reverse().slice(0,8);
+}
+function calcOne(st, ops, p){
+  const L=[]; let base=st.rate, info='';
+  if(st.role==='Менеджер'){
+    const my=ops.filter(o=>o.manager===st.name);
+    const deps=my.filter(o=>isD(o.type)).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+    const big=deps.some(d=>d.amount>CFG.BIG);
+    if(big && base<CFG.BIG_RATE) base=CFG.BIG_RATE;
+    L.push({k:'Ставка', s:big?'есть депозит больше 1500$ → 900$':'', v:base});
+    deps.forEach((d,i)=>{ const n=i+1;
+      if(d.amount>CFG.BIG) L.push({k:`Депозит ${fmt(d.amount)} · ${d.client}`, s:`${dHuman(d.date)} · 10% от депозита`, v:d.amount*CFG.BIG_PCT/100});
+      else L.push({k:`Депозит ${fmt(d.amount)} · ${d.client}`, s:`${dHuman(d.date)} · ${n}-й депозит в месяце`, v:100*n}); });
+    const ret=my.filter(o=>!isD(o.type)).reduce((a,o)=>a+o.amount,0), pct=Math.max(2,deps.length+1);
+    if(ret) L.push({k:`Ретен ${fmt(ret)}`, s:`${pct}% · депозитов в месяце: ${deps.length}`, v:ret*pct/100});
+    info=`деп ${deps.length} · ретен ${fmt(ret)}`;
+  } else if(st.role==='Тим'){
+    L.push({k:'Ставка', v:base});
+    const members=S.staff.filter(x=>x.role==='Менеджер'&&x.team===st.name).map(x=>x.name);
+    const ret=ops.filter(o=>!isD(o.type)&&members.includes(o.manager)).reduce((a,o)=>a+o.amount,0), pct=teamPct(ret);
+    L.push({k:`Ретен команды ${fmt(ret)}`, s:`${pct}% · менеджеров: ${members.length} (до 20 000 — 1%, до 60 000 — 2%, от 60 000 — 3%)`, v:ret*pct/100});
+    info=`ретен команды ${fmt(ret)} · ${pct}%`;
+  } else if(st.role==='Руководитель'){
+    L.push({k:'Ставка', v:base});
+    const tot=ops.reduce((a,o)=>a+o.amount,0);
+    L.push({k:`Оборот ${fmt(tot)}`, s:`${CFG.HEAD_PCT}% от всех депозитов и ретена`, v:tot*CFG.HEAD_PCT/100});
+    info=`оборот ${fmt(tot)}`;
+  } else { L.push({k:'Ставка', v:base}); info=st.role; }
+  const earn=L.reduce((a,x)=>a+x.v,0);
+  const adv=+p.advance||0, days=+p.absent||0, bonus=+p.bonus||0;
+  if(days) L.push({k:`Отсутствие ${days} дн.`, s:`по ${CFG.DAY}$ за день`, v:-days*CFG.DAY});
+  if(adv) L.push({k:'Аванс', v:-adv});
+  if(bonus) L.push({k:bonus>0?'Бонус':'Штраф', v:bonus});
+  const calc=L.reduce((a,x)=>a+x.v,0);
+  const manual=p.manual==null||p.manual===''?null:+p.manual;
+  return {st, lines:L, earn, calc, manual, final: manual!=null?manual:calc, paid:p.paid==null||p.paid===''?null:+p.paid, paidDate:p.paidDate||'', p, info};
+}
+function calcPay(month){
+  const ops=S.ops.filter(o=>o.date.slice(0,7)===month);
+  const payBy={}; S.pay.filter(p=>p.month===month).forEach(p=>payBy[p.name]=p);
+  const names=[]; const add=n=>{ if(n&&!names.includes(n)) names.push(n); };
+  S.staff.filter(x=>x.active).forEach(x=>add(x.name)); ops.forEach(o=>add(o.manager)); Object.keys(payBy).forEach(add);
+  return names.map(n=>{ const st=S.staff.find(x=>x.name===n)||{name:n,role:'Менеджер',rate:700,team:'',active:false,ghost:true}; return calcOne(st, ops, payBy[n]||{}); });
+}
+function vPay(){
+  const M=S.payMonth, rows=calcPay(M), by={}; rows.forEach(r=>by[r.st.name]=r);
+  const fund=rows.reduce((a,r)=>a+r.final,0), paid=rows.reduce((a,r)=>a+(r.paid||0),0);
+  const row=r=>`<div class="row" data-pay="${esc(r.st.name)}"><div class="av ${r.paid!=null?'r':''}">${r.paid!=null?'✓':esc(initials(r.st.name))}</div>
+    <div class="grow"><div class="t1">${esc(r.st.name)}${r.st.ghost?' <span class="st st-cut">нет в списке</span>':''}</div><div class="t2">${esc(r.info)}</div></div>
+    <div class="amt ${r.paid!=null?'r':''}">${fmt(r.final)}<small>${r.paid!=null?'выплачено':r.manual!=null?'вручную':'к выплате'}</small></div></div>`;
+  const staffForGroups=rows.map(r=>r.st);
+  const groups=staffGroups(staffForGroups).map(g=>`<div class="day"><span>${esc(g.t)}</span><b>${fmt(g.m.reduce((a,x)=>a+(by[x.name]?.final||0),0))}</b></div><div class="list">${g.m.map(x=>row(by[x.name])).join('')}</div>`).join('');
+  return `${header('Зарплата','Расчёт по операциям Кассы')}
+    <div class="chips">${monthsList().map(m=>`<button class="chip ${S.payMonth===m?'on':''}" data-month="${m}">${mLabel(m)}</button>`).join('')}</div>
+    <div class="hero fade"><div class="hero-label">Фонд зарплаты · ${mLabel(M)}</div>
+      <div class="hero-num">${fmt(fund)}<span>USD</span></div>
+      <div class="split"><div class="ps"><small><i class="dot-r"></i>Выплачено</small><b>${fmt(paid)}</b></div>
+      <div class="ps"><small><i class="dot-d"></i>Осталось</small><b>${fmt(Math.max(fund-paid,0))}</b></div></div>
+      <div class="ratio"><span class="r" style="width:${fund?Math.min(paid/fund*100,100):0}%"></span></div></div>
+    ${groups||'<div class="list"><div class="empty">Нет сотрудников</div></div>'}
+    <div class="hint">Нажмите на сотрудника: там расшифровка, аванс, дни отсутствия, бонус, округление и отметка о выплате. Суммы без округления, до центов.</div>`;
+}
+function sheetPay(name){
+  const r=calcPay(S.payMonth).find(x=>x.st.name===name); if(!r) return; const p=r.p;
+  const v=n=>n?String(n):'';
+  openSheet(`<h2>${esc(name)}</h2><div class="t2">${esc(r.st.role)}${r.st.team?' · команда '+esc(r.st.team):''} · ${mLabel(S.payMonth)}</div>
+    <div class="list" style="margin-top:14px">${r.lines.map(l=>`<div class="pl"><div>${esc(l.k)}${l.s?`<small>${esc(l.s)}</small>`:''}</div><div class="v ${l.v<0?'neg':''}">${l.v<0?'−':'+'}${fmt(Math.abs(l.v))}</div></div>`).join('')}
+      <div class="pl"><div><b>Итого по расчёту</b></div><div class="v" style="color:var(--acid)">${fmt(r.calc)}</div></div>
+      ${r.manual!=null?`<div class="pl"><div><b>К выплате</b><small>задано вручную</small></div><div class="v" style="color:var(--acid)">${fmt(r.manual)}</div></div>`:''}</div>
+    <div class="lbl">Корректировки</div>
+    <div class="grid2">
+      <div><label>Аванс, $</label><input id="pa" inputmode="decimal" value="${v(p.advance)}" placeholder="0"></div>
+      <div><label>Дней отсутствия</label><input id="pd" inputmode="decimal" value="${v(p.absent)}" placeholder="0"></div>
+      <div><label>Бонус / штраф (−)</label><input id="pb" value="${v(p.bonus)}" placeholder="0"></div>
+      <div><label>Итог вручную</label><input id="pm" inputmode="decimal" value="${r.manual!=null?r.manual:''}" placeholder="${fmt(r.calc)}"></div>
+    </div>
+    <div class="lbl">Округлить итог</div>
+    <div class="rbtns">${[1,5,10,50].map(n=>`<button data-act="payRound" data-r="${n}">до ${n}$</button>`).join('')}<button data-act="payRound" data-r="0">Без округления</button></div>
+    <div class="gap"></div><textarea id="pn" placeholder="Комментарий (например: 10$ отдали гривнами)">${esc(p.note||'')}</textarea>
+    <div class="gap"></div><button class="btn btn-acid" data-act="savePay" data-name="${esc(name)}">Сохранить</button>
+    <div class="lbl">Выплата</div>
+    ${r.paid!=null?`<div class="picked"><div class="grow"><div class="t1">Выплачено ${fmt(r.paid)}$</div><div class="t2">${r.paidDate?dHuman(r.paidDate):''}${Math.abs(r.paid-r.final)>0.009?` · расчёт ${fmt(r.final)}$`:''}</div></div><button class="x" data-act="unpay" data-name="${esc(name)}">Отменить</button></div>`
+      :`<div class="bigamt"><input id="pp" inputmode="decimal" value="${Math.round(r.final*100)/100}"><span>USD</span></div><div class="gap"></div><button class="btn btn-violet" data-act="markPaid" data-name="${esc(name)}">Отметить выплату</button>`}`);
+}
+
+/* ───── роль «Ретен» и «Менеджер» ───── */
+function vRet(){
+  const [a,b]=range(S.period); let d=0,r=0;
+  S.totals.filter(x=>x.date>=a&&x.date<=b).forEach(x=>isD(x.type)?d+=x.amount:r+=x.amount);
+  const groups=staffGroups(S.staff.filter(x=>x.active)).map(g=>`<div class="day"><span>${esc(g.t)}</span></div><div class="list">${g.m.map(x=>`<div class="row"><div class="av ${x.role==='Тим'?'r':''}">${esc(initials(x.name))}</div><div class="grow"><div class="t1">${esc(x.name)}</div><div class="t2">${esc(x.role)}</div></div></div>`).join('')}</div>`).join('');
+  return `${header('КАС<span>СА</span>','Только просмотр')}${periodChips()}
+    <div class="hero fade"><div class="hero-label">Всего · ${periodLabel(S.period)}</div>
+      <div class="hero-num">${fmt(d+r)}<span>USDT</span></div>
+      <div class="split"><div class="ps"><small><i class="dot-d"></i>Депозиты</small><b>${fmt(d)}</b></div>
+      <div class="ps"><small><i class="dot-r"></i>Ретен</small><b>${fmt(r)}</b></div></div></div>
+    <div class="lbl">Команды</div>${groups||'<div class="list"><div class="empty">Пусто</div></div>'}`;
+}
+function vNone(){
+  return `<div class="loader"><div style="text-align:center;padding:24px;max-width:340px">
+    <div class="logo" style="margin-bottom:18px">КАС<span>СА</span></div>
+    <div style="font-weight:800;font-size:17px;margin-bottom:8px">Доступ открыт ✅</div>
+    <div class="sub" style="font-size:14px;line-height:1.5">Ваша роль: ${esc(myRole())}. Разделы для вас появятся позже.</div>
+    <div class="gap"></div><button class="btn btn-ghost" onclick="location.reload()">Обновить</button></div></div>`;
 }
 
 function render(){
   renderTabs();
-  $app.innerHTML = ({home:vHome,clients:vClients,add:vAdd,history:vHistory,team:vTeam})[S.tab]();
+  $app.innerHTML = ({home:vHome,clients:vClients,add:vAdd,history:vHistory,team:vTeam,pay:vPay,ret:vRet,none:vNone})[S.tab]();
 }
 
 /* ───── sheet ───── */
@@ -476,6 +662,13 @@ $ov.onclick=closeSheet;
 function sheetClient(id){
   const c=S.clients.find(x=>x.id===id); if(!c) return;
   const ops=S.ops.filter(o=>o.clientId===id).sort((a,b)=>b.date.localeCompare(a.date)); const s=sums(ops);
+  if(!isBoss()){
+    openSheet(`<h2>${esc(c.name)}</h2><div class="t2">ID ${c.id} · ${esc(c.manager)}</div>
+      <div class="gap"></div><span class="st ${stCls(c.status)}">${esc(c.status)}</span>
+      ${c.note?`<div class="hint">${esc(c.note)}</div>`:''}
+      <div class="lbl">Операции (${ops.length})</div><div class="list">${ops.length?ops.map(o=>opRow(o,true)).join(''):'<div class="empty">Ещё не было</div>'}</div>`);
+    return;
+  }
   openSheet(`<h2>${esc(c.name)}</h2><div class="t2">ID ${c.id}</div>
     <div class="mini"><div><small>Всего</small><b>${fmtShort(s.t)}</b></div><div><small>Депозит</small><b style="color:var(--violet)">${fmtShort(s.d)}</b></div><div><small>Ретен</small><b style="color:var(--acid)">${fmtShort(s.r)}</b></div></div>
     <div class="lbl">Статус</div><div class="seg4" id="cst">${S.statuses.map(st=>`<button data-st="${esc(st)}" class="${c.status===st?'on':''}">${esc(st)}</button>`).join('')}</div>
@@ -498,7 +691,7 @@ function sheetNewClient(){
 }
 function sheetOp(id){
   const o=S.ops.find(x=>x.id===id); if(!o) return;
-  openSheet(`<h2 style="color:${isD(o.type)?'var(--violet)':'var(--acid)'}">+${fmt(o.amount)} USDT</h2>
+  openSheet(`<h2 style="color:${isD(o.type)?'var(--violet)':'var(--acid)'}">${showMoney()?'+'+fmt(o.amount)+' USDT':esc(o.type)}</h2>
     <div class="t2">${esc(o.type)} · ${dHuman(o.date)}</div>
     <div class="list" style="margin-top:14px">
       <div class="row"><div class="grow t2">Клиент</div><div class="t1">${esc(o.client)} · ID ${o.clientId}</div></div>
@@ -506,7 +699,7 @@ function sheetOp(id){
       ${o.comment?`<div class="row"><div class="grow t2">Комментарий</div><div class="t1" style="white-space:normal;text-align:right">${esc(o.comment)}</div></div>`:''}
       <div class="row"><div class="grow t2">Внёс</div><div class="t1">${esc(o.by||'—')}</div></div></div>
     <div class="gap"></div><button class="btn btn-ghost" data-client-open="${o.clientId}">Карточка клиента</button>
-    ${S.isAdmin?`<div class="gap"></div><button class="btn btn-red" data-act="delOp" data-id="${o.id}">Удалить операцию</button>`:''}`);
+    ${isBoss()?`<div class="gap"></div><button class="btn btn-red" data-act="delOp" data-id="${o.id}">Удалить операцию</button>`:''}`);
 }
 
 /* ───── toast / confirm ───── */
@@ -520,7 +713,7 @@ async function run(action,payload,okMsg){
 
 /* ───── events ───── */
 document.addEventListener('click', async e=>{
-  const el=e.target.closest('[data-tab],[data-period],[data-cf],[data-ht],[data-ftype],[data-fdate],[data-pick],[data-client],[data-client-open],[data-op],[data-st],[data-act]');
+  const el=e.target.closest('[data-tab],[data-period],[data-cf],[data-ht],[data-ftype],[data-fdate],[data-pick],[data-client],[data-client-open],[data-op],[data-st],[data-month],[data-pay],[data-staff],[data-act]');
   if(!el) return;
   const d=el.dataset;
   if(d.tab){ closeSheet(); if(d.tab==='add' && S.tab!=='add') S.form=newForm(); return setTab(d.tab); }
@@ -533,6 +726,9 @@ document.addEventListener('click', async e=>{
   if(d.clientOpen){ closeSheet(); return setTimeout(()=>sheetClient(+d.clientOpen),200); }
   if(d.client) return sheetClient(+d.client);
   if(d.op) return sheetOp(+d.op);
+  if(d.month){ S.payMonth=d.month; haptic(); return render(); }
+  if(d.pay) return sheetPay(d.pay);
+  if(d.staff) return sheetStaff(d.staff);
   if(d.st){ el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el)); haptic(); return; }
   switch(d.act){
     case 'reload': el.style.opacity=.4; await run('load',{},'Обновлено'); el.style.opacity=1; return render();
@@ -577,6 +773,36 @@ document.addEventListener('click', async e=>{
       const ok=await run('addUser',{id,name:document.getElementById('uname').value.trim(),role:document.querySelector('#urole .on')?.dataset.st},'Пользователь добавлен');
       el.disabled=false; if(ok){ render(); sheetAccess(); } return;
     }
+    case 'toggleFired': S.showFired=!S.showFired; return render();
+    case 'newStaff': return sheetStaff(null);
+    case 'createStaff': case 'saveStaff': {
+      const nm=document.getElementById('sn').value.trim(); if(!nm) return toast('Введите имя',true);
+      const body={role:document.querySelector('#sr .on')?.dataset.st, rate:document.getElementById('srate').value, team:document.getElementById('steam').value};
+      el.disabled=true;
+      const ok = d.act==='createStaff'
+        ? await run('addStaff',{...body,name:nm},'Сотрудник добавлен')
+        : await run('updateStaff',{...body,name:d.name,newName:nm,active:document.querySelector('#sa .on')?.dataset.st==='1'},'Сохранено');
+      el.disabled=false; if(ok){ closeSheet(); render(); } return;
+    }
+    case 'payRound': {
+      const r=calcPay(S.payMonth).find(x=>x.st.name===document.querySelector('[data-act=savePay]').dataset.name);
+      const n=+d.r, num=id=>+String(document.getElementById(id).value||0).replace(',','.')||0;
+      if(!n){ document.getElementById('pm').value=''; return; }
+      const total=r.earn-num('pa')-num('pd')*CFG.DAY+num('pb');
+      document.getElementById('pm').value=String(Math.round(total/n)*n); haptic(); return;
+    }
+    case 'savePay': {
+      const g=id=>document.getElementById(id).value.trim().replace(',','.');
+      el.disabled=true;
+      const ok=await run('savePay',{month:S.payMonth,name:d.name,advance:g('pa'),absent:g('pd'),bonus:g('pb'),manual:g('pm'),note:document.getElementById('pn').value},'Сохранено');
+      el.disabled=false; if(ok){ render(); sheetPay(d.name); } return;
+    }
+    case 'markPaid': {
+      const v=document.getElementById('pp').value.trim().replace(',','.');
+      if(!(+v>=0) || v==='') return toast('Введите сумму',true);
+      if(await run('savePay',{month:S.payMonth,name:d.name,paid:v},'Выплата отмечена')){ render(); sheetPay(d.name); } return;
+    }
+    case 'unpay': if(!(await ask('Отменить отметку о выплате?'))) return; if(await run('savePay',{month:S.payMonth,name:d.name,paid:''},'Отметка снята')){ render(); sheetPay(d.name); } return;
     case 'delOp': {
       if(!(await ask('Удалить операцию? Это действие нельзя отменить.'))) return;
       if(await run('deleteOp',{id:+d.id},'Операция удалена')){ closeSheet(); render(); }
