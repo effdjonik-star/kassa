@@ -232,6 +232,11 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .plus{justify-self:center;width:50px;height:50px;border-radius:18px;margin-top:-26px;background:var(--acid);color:#090909;display:grid;place-items:center;
   box-shadow:0 0 0 5px var(--bg),0 0 30px rgba(200,255,26,.6)}
 .plus svg{width:26px;height:26px}
+.plus{position:relative}
+.plus .badge{top:-4px;right:-4px}
+.iconbtn.on{color:#0a0a0a;background:var(--acid);border-color:var(--acid)}
+.iconbtn.addop{color:#0a0a0a;background:var(--acid);border-color:var(--acid);box-shadow:0 0 14px rgba(200,255,26,.45)}
+.iconbtn.addop.on{background:var(--violet);color:#fff;border-color:var(--violet)}
 .plus.on{background:var(--violet);color:#fff;box-shadow:0 0 0 5px var(--bg),0 0 30px rgba(157,92,255,.7)}
 
 /* sheet */
@@ -337,14 +342,14 @@ function apply(d){
     roles:d.roles||S.roles, staffRoles:d.staffRoles||S.staffRoles});
   S.managers = S.staff.filter(x=>x.active&&x.role==='Менеджер').map(x=>x.name);
   S.ops.forEach(o=>{ if(o.manager && !S.managers.includes(o.manager) && !S.staff.some(x=>x.name===o.manager)) S.managers.push(o.manager); });
-  if(!tabsFor().some(t=>t[0]===S.tab) && !['chat','chats','acc'].includes(S.tab)) S.tab = tabsFor()[0][0];
+  if(!tabsFor().some(t=>t[0]===S.tab) && !['chat','chats','acc'].concat(isBoss()?['add','pay']:[]).includes(S.tab)) S.tab = tabsFor()[0][0];
 }
 const myRole = () => S.me ? S.me.role : 'Руководство';
 const isBoss = () => myRole()==='Руководство';
 const showMoney = () => myRole()!=='Тим';
 function tabsFor(){
   const r=myRole();
-  if(r==='Руководство') return [['home','Сводка','home'],['clients','Клиенты','users'],['history','История','list'],['add','',''],['pay','Зарплата','cash'],['exp','Расходы','wallet'],['rep','Отчёты','chart'],['team','Команда','team']];
+  if(r==='Руководство') return [['home','Сводка','home'],['clients','Клиенты','users'],['history','История','list'],['chats','',''],['exp','Расходы','wallet'],['rep','Отчёты','chart'],['team','Команда','team']];
   if(r==='Техник') return [['tech','Расходка','wallet']];
   if(r==='Тим') return [['rep','Отчёты','chart'],['clients','Клиенты','users'],['history','История','list'],['team','Команда','team']];
   if(r==='Менеджер') return [['rep','Отчёты','chart']];
@@ -499,16 +504,17 @@ function setTab(t){ S.tab=t; haptic(); render(); window.scrollTo(0,0); }
 function renderTabs(){
   const tabs=tabsFor(), bar=document.getElementById('tabbar');
   if(tabs.length<2 || S.tab==='chat'){ bar.innerHTML=''; return; }
-  bar.innerHTML=`<div class="tabs ${tabs.length>7?'many':''}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([id,label,icon])=> id==='add'
-    ? `<button class="plus ${S.tab==='add'?'on':''}" data-tab="add" aria-label="Добавить операцию">${I.plus}</button>`
+  bar.innerHTML=`<div class="tabs ${tabs.length>7?'many':''}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([id,label,icon])=> id==='chats'
+    ? `<button class="plus ${S.tab==='chats'?'on':''}" data-tab="chats" aria-label="Чаты">${I.chat}${unreadCount()?`<span class="badge">${unreadCount()}</span>`:''}</button>`
     : `<button class="tab ${S.tab===id?'on':''}" data-tab="${id}">${I[icon]}${label}</button>`).join('')}</div>`;
 }
 function header(title, sub){
   return `${DEMO?'<div class="demo">Демо-режим: открыто не из Telegram, изменения не сохраняются в таблицу</div>':''}${isBoss()&&S.stopped?`<div class="stopbar" data-act="stopToggle">⛔ Приложение остановлено для всех, кроме руководства${S.stoppedBy?' · '+esc(S.stoppedBy):''}. Нажмите, чтобы запустить</div>`:''}
   <div class="top"><div><div class="logo">${title}</div><div class="sub">${sub}</div></div>
   <div class="hbtns">${S.me&&S.me.admin?`<button class="iconbtn" data-act="access" aria-label="Доступ">${I.key}${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`:''}
+  ${isBoss()?`<button class="iconbtn addop ${S.tab==='add'?'on':''}" data-tab="add" aria-label="Добавить операцию">${I.plus}</button><button class="iconbtn ${S.tab==='pay'?'on':''}" data-tab="pay" aria-label="Зарплата">${I.cash}</button>`:''}
   ${isBoss()?`<button class="iconbtn ${S.stopped?'pwoff':'pwon'}" data-act="stopToggle" aria-label="${S.stopped?'Старт':'Стоп'}">${I.power}</button>`:''}
-  ${showChats()?`<button class="iconbtn" data-act="chats" aria-label="Чаты">${I.chat}${unreadCount()?`<span class="badge">${unreadCount()}</span>`:''}</button>`:''}
+  ${showChats()&&!isBoss()?`<button class="iconbtn" data-act="chats" aria-label="Чаты">${I.chat}${unreadCount()?`<span class="badge">${unreadCount()}</span>`:''}</button>`:''}
   <button class="iconbtn" data-act="reload" aria-label="Обновить">${I.refresh}</button></div></div>`;
 }
 const pendingCount = () => S.users.filter(u=>u.status==='Ожидает').length;
@@ -1170,8 +1176,7 @@ function vChats(){
   const list=[...S.chats].sort((a,b)=>(b.lastTs||'').localeCompare(a.lastTs||''));
   const acc=c=>{ const p=Object.entries(c.roles||{}).filter(([,l])=>l!=='Нет').map(([r,l])=>r+': '+l.toLowerCase()); const n=Object.keys(c.users||{}).length; if(n) p.push('отдельно: '+n); return p.join(' · ')||'только руководство'; };
   return `${header('Чаты', isBoss()?'Создание, доступы и переписка':'Рабочие чаты')}
-    <button class="btn btn-ghost" data-act="chatsBack">← Назад</button><div class="gap"></div>
-    ${isBoss()?'<button class="btn btn-acid" data-act="chatNew">+ Новый чат</button><div class="gap"></div>':''}
+    ${isBoss()?'<button class="btn btn-acid" data-act="chatNew">+ Новый чат</button><div class="gap"></div>':'<button class="btn btn-ghost" data-act="chatsBack">← Назад</button><div class="gap"></div>'}
     <div class="list">${list.map(c=>`<div class="row" data-chatopen="${c.id}">${chatAv(c, isUnread(c)?'r':'')}
       <div class="grow"><div class="t1">${esc(c.name)}${c.level==='Читает'?' <span class="st st-empty">читает</span>':c.level==='Админ'&&!isBoss()?' <span class="st st-topup">админ</span>':''}</div>
       <div class="t2">${c.lastId?esc((c.lastBy?c.lastBy+': ':'')+(c.lastText||'📷 Фото')):isBoss()?esc(acc(c)):'Сообщений пока нет'}</div></div>
@@ -1490,6 +1495,7 @@ document.addEventListener('click', async e=>{
   if(d.phopen) return photoOpen(d.phopen);
   if(d.ctopic){ S.chat.topic=d.ctopic; haptic(); const t=document.getElementById('ctext'), keep=t?t.value:''; render(); const t2=document.getElementById('ctext'); if(t2) t2.value=keep; scrollBottom(); return; }
   if(d.msg) return sheetMsg(+d.msg);
+  if(d.tab==='chats'){ closeSheet(); return chatsList(); }
   if(d.tab){ clearInterval(chatTimer); closeSheet(); if(d.tab==='add' && S.tab!=='add') S.form=newForm(); return setTab(d.tab); }
   if(d.period){ S.period=d.period; haptic(); return render(); }
   if(d.cf){ S.cFilter=d.cf; haptic(); return render(); }
