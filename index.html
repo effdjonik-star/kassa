@@ -535,7 +535,8 @@ function sheetAccess(){
     <div class="gap"></div><button class="btn btn-violet" data-act="addUserById">+ Добавить</button>
     <div class="hint">Проще всего: отправьте человеку ссылку на бота. Он нажмёт «Открыть», и здесь появится его заявка, а вам придёт уведомление в Telegram.<br><br><b>Руководство</b> — видит и меняет всё, одобряет людей.<br><b>Тим</b> — клиенты, история и команды, без сумм; сдаёт отчёт команды и видит отчёты своих менеджеров.<br><b>Ретен</b> — только общие суммы депозитов и ретена и состав команд.<br><b>Техник</b> — только расходка: вносит траты и добавляет статьи; исправить или удалить трату — только через запрос руководству.<br><b>Менеджер</b> — только свои отчёты.<br>Менеджера и тима нужно связать с сотрудником из «Команды» (нажмите на человека в списке).<br>Все, кроме руководства, только смотрят (кроме своих отчётов и расходки).</div>`);
 }
-const linkOf = u => { const l=S.rlinks.find(x=>String(x.id)===String(u.id)); return l?l.staff:(S.staff.some(x=>x.name===u.name)?u.name:''); };
+const linkOf = u => { const l=S.rlinks.find(x=>String(x.id)===String(u.id)); if(l) return l.staff; if(S.staff.some(x=>x.name===u.name)) return u.name;
+  const un=String(u.username||'').toLowerCase(); const t=un&&S.staff.find(x=>String(x.tg||'').trim().toLowerCase()===un); return t?t.name:''; };
 function sheetUser(id){
   const u=S.users.find(x=>x.id===id); if(!u) return;
   openSheet(`<h2>${esc(u.name)}</h2><div class="t2">${u.username?esc(u.username)+' · ':''}ID ${esc(u.id)}</div>
