@@ -521,7 +521,7 @@ const pendingCount = () => S.users.filter(u=>u.status==='Ожидает').length
 function sheetAccess(){
   const pend=S.users.filter(u=>u.status==='Ожидает'), act=S.users.filter(u=>u.status==='Активен'), den=S.users.filter(u=>u.status==='Отклонён');
   const urow=(u,btns)=>`<div class="row"><div class="av">${esc(initials(u.name))}</div><div class="grow"><div class="t1">${esc(u.name)}</div><div class="t2">${u.username?esc(u.username)+' · ':''}ID ${esc(u.id)}${u.date?' · '+dHuman(u.date):''}</div></div>${btns}</div>`;
-  openSheet(`<h2>Доступ</h2><div class="t2">Кто может открывать Кассу</div>
+  openSheet(`<h2>Доступ</h2><div class="t2">Кто может открывать «Новую Эру»</div>
     ${pend.length?`<div class="lbl">Заявки (${pend.length})</div><div class="list">${pend.map(u=>urow(u,`<div class="ubtns"><button class="no" data-act="deny" data-id="${esc(u.id)}">✕</button><button class="ok" data-act="approve" data-id="${esc(u.id)}">Одобрить</button></div>`)).join('')}</div>`:''}
     <div class="lbl">Есть доступ</div><div class="list">
       ${S.owners.map(id=>`<div class="row"><div class="av r">★</div><div class="grow"><div class="t1">${S.me&&S.me.id===id?esc(S.me.name)+' (вы)':'Владелец'}</div><div class="t2">ID ${esc(id)}</div></div><span class="st st-work">Руководство</span></div>`).join('')}
@@ -784,7 +784,7 @@ function vPay(){
     <div class="amt ${r.paid!=null?'r':''}">${fmt(r.final)}<small>${r.paid!=null?'выплачено':r.manual!=null?'вручную':'к выплате'}</small></div></div>`;
   const staffForGroups=rows.map(r=>r.st);
   const groups=staffGroups(staffForGroups).map(g=>`<div class="day"><span>${esc(g.t)}</span><b>${fmt(g.m.reduce((a,x)=>a+(by[x.name]?.final||0),0))}</b></div><div class="list">${g.m.map(x=>row(by[x.name])).join('')}</div>`).join('');
-  return `${header('Зарплата','Расчёт по операциям Кассы')}
+  return `${header('Зарплата','Расчёт по операциям')}
     <div class="chips">${monthsList().map(m=>`<button class="chip ${S.payMonth===m?'on':''}" data-month="${m}">${mLabel(m)}</button>`).join('')}</div>
     <div class="hero fade"><div class="hero-label">Фонд зарплаты · ${mLabel(M)}</div>
       <div class="hero-num">${fmt(fund)}<span>USD</span></div>
@@ -1377,7 +1377,7 @@ function vAcc(){
   const hist=[...ms].reverse().slice(-6).map(m=>({m, p:accMonth(m).P})); const mx=Math.max(1,...hist.map(h=>Math.abs(h.p)));
   const line=(k,v,neg)=>`<div class="pl"><div>${esc(k)}</div><div class="v ${neg?'neg':''}">${neg?'−':''}${fmt(v)}</div></div>`;
   const teams=accTeams(M,a);
-  return `${header('Бухгалтерия','Прибыль и убыток по всем деньгам Кассы')}
+  return `${header('Бухгалтерия','Прибыль и убыток по всем деньгам')}
     <button class="btn btn-ghost" data-act="accBack">← Назад</button><div class="gap"></div>
     <div class="chips">${ms.map(m=>`<button class="chip ${M===m?'on':''}" data-amonth="${m}">${mLabel(m)}</button>`).join('')}</div>
     <div class="hero fade ${a.P<0?'loss':''}"><div class="hero-label">${a.P<0?'Убыток':'Прибыль'} · ${mLabel(M)}</div>
