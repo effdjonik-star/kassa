@@ -246,7 +246,7 @@ const I = {
 /* ───── state ───── */
 const S = {
   clients:[], managers:[], ops:[], types:['Депозит','Ретен'], statuses:['В работе','На пополнении','Срез','Пусто'], isAdmin:true, me:null, users:[], owners:[], roles:['Руководство','Тим','Менеджер','Ретен'],
-  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Ретен'], payMonth:today().slice(0,7), showFired:false,
+  staff:[], pay:[], totals:[], staffRoles:['Менеджер','Тим','Техник','Ретен','Руководитель'], payMonth:today().slice(0,7), showFired:false,
   tab:'home', period:'month',
   cFilter:'Все', cQuery:'',
   hType:'Все', hMgr:'Все', hQuery:'',
@@ -296,7 +296,7 @@ function demoApi(action, p){
     for(let i=1;i<=28;i+=3){ s=(s*31+11)%97; const cid=seed[s%seed.length]; add(ymd(new Date(now.getFullYear(),now.getMonth()-1,i)),cid,i%2?'Депозит':'Ретен',250+(s*53)%3000,'демо'); }
     const st=(name,role,rate,team='')=>({name,active:true,role,rate,team});
     DB={clients:cl,ops,
-      staff:[{...st('Шеф','Ретен',3000),tg:'@demo_boss',phone:'+380000000000',start:'2025-01-10'},st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
+      staff:[{...st('Шеф','Руководитель',5000),tg:'@demo_boss',phone:'+380000000000',start:'2025-01-10'},st('Ретен Рома','Ретен',3000),st('Тим Север','Тим',1000),st('Тим Юг','Тим',900),
         st('Алекс','Менеджер',700,'Тим Север'),st('Ник','Менеджер',700,'Тим Север'),st('Макс','Менеджер',700,'Тим Север'),st('Марк','Менеджер',700,'Тим Север'),
         st('Рита','Менеджер',700,'Тим Юг'),st('Влад','Менеджер',700,'Тим Юг'),st('Лана','Менеджер',700,'Тим Юг'),st('Дана','Менеджер',700,'Тим Юг'),
         {...st('Олег','Менеджер',700),start:today().slice(0,8)+'21'},st('Тимур','Менеджер',700),st('Вика','Менеджер',700),st('Техник Ваня','Техник',1000)],
@@ -501,7 +501,8 @@ function historyList(){
 /* ───── команды ───── */
 function staffGroups(list){
   const tims=list.filter(x=>x.role==='Тим'), timNames=tims.map(t=>t.name), G=[];
-  const heads=list.filter(x=>x.role==='Ретен'||x.role==='Руководитель'); if(heads.length) G.push({t:'Ретен',m:heads});
+  const heads=list.filter(x=>x.role==='Руководитель'); if(heads.length) G.push({t:'Руководство',m:heads});
+  const rets=list.filter(x=>x.role==='Ретен'); if(rets.length) G.push({t:'Ретен',m:rets});
   tims.forEach(t=>G.push({t:'Команда '+t.name, lead:t.name, m:[t,...list.filter(x=>x.role==='Менеджер'&&x.team===t.name)]}));
   const free=list.filter(x=>x.role==='Менеджер'&&!timNames.includes(x.team)); if(free.length) G.push({t:'Без команды',m:free});
   const tech=list.filter(x=>x.role==='Техник'); if(tech.length) G.push({t:'Техники',m:tech});
@@ -515,7 +516,7 @@ function vTeam(){
     const ret=g.lead?g.m.filter(x=>x.role==='Менеджер').reduce((a,x)=>a+(mg[x.name]?.r||0),0):0;
     return `<div class="day"><span>${esc(g.t)}</span>${money&&g.lead?`<b>ретен ${fmt(ret)}</b>`:''}</div><div class="list">${g.m.map(x=>{
       const m=mg[x.name]; const isM=x.role==='Менеджер';
-      return `<div class="row" ${money?`data-staff="${esc(x.name)}"`:''}><div class="av ${x.role==='Тим'?'r':x.role==='Ретен'?'d':''}">${esc(initials(x.name))}</div>
+      return `<div class="row" ${money?`data-staff="${esc(x.name)}"`:''}><div class="av ${x.role==='Тим'?'r':(x.role==='Ретен'||x.role==='Руководитель')?'d':''}">${esc(initials(x.name))}</div>
         <div class="grow"><div class="t1">${esc(x.name)}${x.active?'':' <span class="st st-cut">уволен</span>'}</div>
         <div class="t2">${esc(x.role)}${money?' · ставка '+fmt(x.rate):''}${money&&x.start?' · с '+dHuman(x.start):''}${money&&isM&&m?` · деп ${fmt(m.d)} · рет ${fmt(m.r)}`:''}</div></div>
         ${money&&isM?`<div class="amt ${m&&m.t?'r':''}">${fmt(m?m.t:0)}</div>`:''}</div>`;}).join('')||'<div class="empty">Пусто</div>'}</div>`;
@@ -577,7 +578,7 @@ function calcOne(st, ops, p){
     const ret=ops.filter(o=>!isD(o.type)&&members.includes(o.manager)).reduce((a,o)=>a+o.amount,0), pct=teamPct(ret);
     L.push({k:`Ретен команды ${fmt(ret)}`, s:`${pct}% · менеджеров: ${members.length} (до 20 000 — 1%, до 60 000 — 2%, от 60 000 — 3%)`, v:ret*pct/100});
     info=`ретен команды ${fmt(ret)} · ${pct}%`;
-  } else if(st.role==='Ретен'||st.role==='Руководитель'){
+  } else if(st.role==='Ретен'){
     L.push({k:'Ставка', v:base});
     const tot=ops.reduce((a,o)=>a+o.amount,0);
     L.push({k:`Оборот ${fmt(tot)}`, s:`${CFG.HEAD_PCT}% от всех депозитов и ретена`, v:tot*CFG.HEAD_PCT/100});
